@@ -1,6 +1,6 @@
 {
-  "name": "蔵ものがたり",
-  "short_name": "蔵ものがたり",
+  "name": "醸し日和 — 米と麹が紡ぐ、蔵人たちの物語",
+  "short_name": "醸し日和",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
@@ -14,5 +14,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "description": "米と麹が紡ぐ、蔵人たちの物語。酒蔵で日本酒文化を学ぼう。"
 }
