@@ -8,7 +8,7 @@
 @media(prefers-reduced-motion:reduce){.sprite{transition:none}}
 </style><link rel="stylesheet" href="v4.css"><link rel="stylesheet" href="v5.css"><link rel="stylesheet" href="v6.css"><link rel="stylesheet" href="v7.css"><link rel="stylesheet" href="v8.css"><link rel="stylesheet" href="v9.css"><link rel="stylesheet" href="v10.css"></head><body><header><div class="brand"><div class="seal">醸</div><div><b>醸し日和</b><small>KAMOSHI BIYORI</small></div></div><div class="progress" id="topProgress"></div></header><main class="wrap" id="app"></main><nav class="bottom" aria-label="主メニュー" id="nav"></nav><script>
 const PEOPLE=[{"n":"源蔵","role":"杜氏","age":63,"type":0},{"n":"紬","role":"麹担当","age":29,"type":1},{"n":"直人","role":"蔵人","age":23,"type":2},{"n":"エレナ","role":"海外からの見習い蔵人","age":24,"type":3}];
-const ART_FILES={0:"assets/characters/genzo-neutral.png",1:"assets/characters/tsumugi-joy.png",2:"assets/characters/naoto-joy.png",3:"assets/characters/elena-neutral.png"};
+const ART_FILES={0:"assets/characters/genzo-neutral.webp",1:"assets/characters/tsumugi-joy.webp",2:"assets/characters/naoto-joy.webp",3:"assets/characters/elena-neutral.webp"};
 function art(p){return '<div class="art-frame">'+v10img(p.type)+'</div>'}function heroArt(){return '<img class="key-art" src="assets/title.jpg" alt="醸し日和">'};
 const LESSONS=[
 ["日本酒とは","米・水・微生物",0,"日本酒の原料と、醸造の基本を知ろう。","米のデンプンを麹の酵素が糖に変え、酵母が糖からアルコールをつくる。日本酒ではこの二つの働きが同じもろみの中で進む。","まずは原料を知ることが、蔵人への第一歩じゃ。","日本酒の糖化を担うのは？",["麹の酵素","瓶の形","米の色"],0,"麹の酵素が米のデンプンを糖に分解します。",["米・水","麹","酵母"]],
