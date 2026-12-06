@@ -1,0 +1,18 @@
+{
+  "name": "蔵ものがたり",
+  "short_name": "蔵ものがたり",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4eddd",
+  "theme_color": "#263d36",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
