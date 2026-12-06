@@ -27,4 +27,3 @@ const v7baseProfile=v6profile;
 v6profile=function(){let h=v7baseProfile(),i=v6profileIndex;if(i!==1&&i!==2)return h;return h+heading("表情コレクション","EXPRESSIONS")+'<div class="v7-expressions">'+V7_EMOTIONS.map(e=>'<figure>'+v7sprite(i,e)+'<figcaption>'+V7_LABELS[e]+'</figcaption></figure>').join("")+'</div>'};
 const v7baseTitle=v5title;v5title=function(){return v7baseTitle().replace("Ver. 0.6","Ver. 0.7")};
 const v7baseSettings=v5settings;v5settings=function(){return v7baseSettings().replace("Ver.0.6","Ver.0.7")};
-page="title";render();
