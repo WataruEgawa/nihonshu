@@ -26,4 +26,3 @@ const v6oldSettings=v5settings;v5settings=function(){return v6oldSettings().repl
 const v6oldRender=render;
 render=function(){if(page==="profile"){document.body.classList.remove("v5-front");document.body.classList.remove("story-mode");document.body.classList.remove("v4-title-mode");document.getElementById("topProgress").textContent="蔵人紹介";document.getElementById("nav").innerHTML=tabs.map(t=>'<button data-go="'+t[0]+'"><span>'+t[1]+'</span>'+t[2]+'</button>').join("");app.innerHTML=v6profile();return}v6oldRender();if(page==="v5settings")document.getElementById("nav").innerHTML=""};
 const v6oldGo=go;go=function(p){v6oldGo(p);app.scrollTop=0;window.scrollTo(0,0)};
-page="title";render();

@@ -1,0 +1,13 @@
+
+/* expression frames: 5 equal-width cells, no crop or overlap */
+.v7-sprite{display:block;flex:none;width:auto;height:clamp(110px,31dvh,220px);aspect-ratio:1/2;background-image:var(--v7-atlas);background-size:500% 100%;background-position:var(--v7-frame) 0;background-repeat:no-repeat;filter:drop-shadow(0 3px 6px #17132055);pointer-events:none}
+.v6-story-person .v7-sprite{height:clamp(150px,42dvh,300px);align-self:end;margin:auto auto 0}
+.v6-story-person{grid-template-rows:1fr auto;align-items:end}
+.v7-reaction{display:flex;align-items:center;gap:12px;padding:9px 12px;margin:9px 0;border:1px solid #c2a267;border-radius:9px;background:#f1e5cb;color:#372c24;min-width:0}
+.v7-reaction .v7-small{height:110px}
+.v7-reaction b{display:block;color:#783b32}.v7-reaction p{margin:4px 0 0;line-height:1.65;font-size:14px}
+.v7-expressions{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+.v7-expressions figure{margin:0;padding:10px 4px 7px;display:grid;justify-items:center;gap:6px;background:radial-gradient(ellipse,#72614f,#253445 80%);border:1px solid #bd9b61;border-radius:9px}
+.v7-expressions .v7-sprite{height:clamp(130px,25dvh,192px)}.v7-expressions figcaption{color:#f8e9ca;text-align:center;font-size:13px}
+@media(orientation:portrait){.v6-story-person .v7-sprite{height:clamp(140px,31dvh,260px)}.v7-reaction .v7-small{height:96px}}
+@media(orientation:landscape) and (max-height:500px){.v6-story-person .v7-sprite{height:clamp(140px,51dvh,240px)}.v7-reaction .v7-small{height:96px}}
