@@ -8,3 +8,5 @@
 
 
 画像差し替え用: assets/title.jpg, assets/tsumugi.jpg, assets/naoto.jpg。未配置時は既存イラストを表示。
+
+画像の配置先: assets/ に title.jpg（タイトル画）、tsumugi.jpg（紬）、naoto.jpg（直人）、icon.png（512×512アイコン）。
