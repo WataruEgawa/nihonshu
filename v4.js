@@ -46,4 +46,3 @@ else if(d.v4reviewnext!==undefined&&v4answer!==null){v4qi++;v4answer=null;render
 else if(d.v4orderstart!==undefined){v4practiceMode="order";v4order=[];v4orderDone=false;render()}
 else if(d.v4orderpick!==undefined&&!v4orderDone){let i=+d.v4orderpick;if(v4order.includes(i))return;v4order.push(i);if(v4order.length===6){v4orderDone=true;if(v4order.every((x,i)=>x===i)&&!v4.orderBadge){v4.orderBadge=true;v4.xp+=15;v4save()}}render()}
 });
-page="title";render();
