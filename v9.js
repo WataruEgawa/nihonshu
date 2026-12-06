@@ -2,7 +2,7 @@
 "use strict";
 const V9_UI_URLS=["https://v3b.fal.media/files/b/0ab55c16/NEehdxos8JYoW76o29CEs_EA7A7269-4856-41EF-B64C-2B2C86FBC242.webp","https://v3b.fal.media/files/b/0ab55c17/VlabOkF28AlMQY2K9qztg_438802FC-A3BC-4A52-A471-353DC8FA087F.webp","https://v3b.fal.media/files/b/0ab55c18/dhIUdoJ5ZUE23wZ5Pp2qF_00CFE9D8-FEE1-44E2-884A-5DF0D3E1DAF2.webp","https://v3b.fal.media/files/b/0ab55c18/etLRY4pOMPqEeJJnYecpU_56115705-002A-490A-9603-0BEDA379AEC0.webp"];
 const V9_UI_NAMES=["title-wide","title-tall","home-wide","home-tall"];
-let v9=read("kamoshi-v9-town",{x:4,y:3,visits:[],solved:[],show:0,points:0});
+let v9;try{v9=JSON.parse(localStorage.getItem("kamoshi-v9-town")||"null")}catch{}
 if(!v9||!Array.isArray(v9.visits)||!Array.isArray(v9.solved))v9={x:4,y:3,visits:[],solved:[],show:0,points:0};
 const v9save=()=>{try{localStorage.setItem("kamoshi-v9-town",JSON.stringify(v9))}catch{}};
 const V9_PLACES=[
@@ -67,4 +67,3 @@ document.addEventListener("keydown",e=>{if(page!=="field"||e.target&&/INPUT|TEXT
 document.addEventListener("input",e=>{if(e.target.id==="v9-volume"){v9vol=+e.target.value/100;v9audioSave()}});
 document.addEventListener("change",e=>{if(e.target.id==="v9-mute"){v9mute=e.target.checked;v9audioSave();if(v9mute)v9audioStop();else v9audioStart()}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){v9audioStop();if(v9audio)v9audio.suspend().catch(()=>{})}else if(v9audio)v9audioStart()});
-page="title";render();
