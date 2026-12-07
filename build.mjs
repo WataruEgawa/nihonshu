@@ -17,3 +17,9 @@ await Promise.all(Array.from({length:5},()=>importCharacter()));
 const {readFile}=await import("node:fs/promises");
 const script=await readFile("public/v10.js","utf8");await writeFile("public/v10.js",script.replace("const V10_EXT={};","const V10_EXT="+JSON.stringify(extensions)+";"));
 console.log("All "+Object.keys(extensions).length+" full-resolution transparent character illustrations imported");
+
+const spiritAssets={"yellow":"https://v3b.fal.media/files/b/0ab57548/M89jCv6_Xx5FW2Q85SIY4_a_clean_transparent_background_checkerboard_trans.png","white":"https://v3b.fal.media/files/b/0ab57549/zZ0ZkdoC1Pde2CEGS4buI_a_cute_chibi_koji_spirit_sake_koji_fairy_illus.png","gohyakumangoku":"https://v3b.fal.media/files/b/0ab5754a/5xxB1uqNbU4HriM96J70o_a_clean_high_detail_chibi_super_deformed_anime.png","yamadanishiki":"https://v3b.fal.media/files/b/0ab5754a/Bvp-e2wyPFhN9KSErbjf0_a_clean_standalone_png_style_illustration_no_bac.png","sheet":"https://v3b.fal.media/files/b/0ab5754b/w4fC9p8iTnmeZ_-QFpJpW_a_clean_transparent_png_style_chibi_illustration_s.png"};
+await mkdir("public/assets/spirits",{recursive:true});
+const spiritExt={};
+await Promise.all(Object.entries(spiritAssets).map(async ([id,url])=>{const r=await fetch(url,{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error(id+" HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer()),m=inspectImage(b);if(!m.alpha||m.width<512||m.height<512)throw Error(id+" invalid spirit "+JSON.stringify(m));spiritExt[id]=m.ext;await writeFile("public/assets/spirits/"+id+"."+m.ext,b);console.log("spirit",id,m.width+"x"+m.height,m.ext,"alpha",m.alpha,b.length)}));
+const v12script=await readFile("public/v12.js","utf8");await writeFile("public/v12.js",v12script.replace("const V12_EXT={};","const V12_EXT="+JSON.stringify(spiritExt)+";"));

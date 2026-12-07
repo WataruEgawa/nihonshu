@@ -105,7 +105,7 @@ if(d.v11Archive!==undefined&&v4.batch){v11.legacyBatch=v4.batch;v4.batch=null;v4
 else if(d.v11Start!==undefined){let i=+d.v11Start;if(!V11_CONTRACTS[i])return;v11.draft={contract:i,values:[],name:""};v11save();render()}
 else if(d.v11Pick!==undefined&&v11.draft&&v11.draft.values.length<5){let n=+d.v11Pick;if(n<1||n>5)return;v11.draft.values.push(n);v11save();render()}
 else if(d.v11Back!==undefined&&v11.draft){if(v11.draft.values.length)v11.draft.values.pop();else v11.draft=null;v11save();render()}
-else if(d.v11Finish!==undefined&&v11.draft?.values.length===5){let x=v11.draft,r=v11result(x);let name=(x.name||"").replace(/[&<>"']/g,"").trim().slice(0,24)||V8_BOTTLES[r.id].n;v4.collection.unshift({name,bottleId:r.id,score:r.score,theme:r.theme,stats:[0,0,0],flavor:x.values.slice(),style:r.style,contract:x.contract});if(r.score>=90&&!v11.missions.includes(x.contract))v11.missions.push(x.contract);v4.best=Math.max(v4.best,r.score);v4.xp+=25;v11.attempts++;v11.draft=null;v4save();v11save();go("collection")}
+else if(d.v11Finish!==undefined&&v11.draft?.values.length===5){let x=v11.draft,r=v11result(x);let name=(x.name||"").replace(/[&<>"']/g,"").trim().slice(0,24)||V8_BOTTLES[r.id].n;v4.collection.unshift({name,bottleId:r.id,score:r.score,theme:r.theme,stats:[0,0,0],flavor:x.values.slice(),style:r.style,contract:x.contract,materials:v12team(x).map(p=>p.id),fairyBonus:v12bonus(x)});if(r.score>=90&&!v11.missions.includes(x.contract))v11.missions.push(x.contract);v4.best=Math.max(v4.best,r.score);v4.xp+=25+v12bonus(x);v11.attempts++;v11.draft=null;v4save();v11save();go("collection")}
 else if(d.v11Topic!==undefined)v11quizstart(d.v11Topic);
 else if(d.v11Quizmenu!==undefined){v11q=null;render()}
 else if(d.v11Answer!==undefined&&v11q&&v11q.pick===null){let id=v11q.ids[v11q.i],q=V11_QUESTIONS[id],pick=+d.v11Answer;v11q.pick=pick;let r=v11.review[id]||{wrong:0,mastered:false};if(pick===q[3]){v11q.score++;if(!r.mastered){v4.xp+=3;v4save()}r.mastered=true}else{r.wrong++;r.mastered=false}v11.review[id]=r;v11save();render()}
@@ -114,4 +114,3 @@ else if(d.v11Region!==undefined){v11region=d.v11Region;render()}
 else if(d.v11Tour!==undefined){go("gallery");v11region=d.v11Tour;render()}
 else if(d.v11Discover!==undefined){let i=+d.v11Discover;if(SAKE[i]&&!v11.discovered.includes(i)){v11.discovered.push(i);v4.xp+=2;v4save();v11save();render()}}
 });
-page="title";render();
