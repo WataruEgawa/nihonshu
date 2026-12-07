@@ -37,4 +37,3 @@ v4brew=function(){let h=v10oldBrew(),b=v4.batch;let i=!b?2:b.step>=v4stages.leng
 const v10oldTitle=v5title;v5title=function(){return v10oldTitle().replace("Ver. 0.9","Ver. 1.0")};
 const v10oldSettings=v5settings;v5settings=function(){return v10oldSettings().replace("Ver.0.9","Ver.1.0")};
 document.addEventListener("error",e=>{let img=e.target;if(!img?.dataset?.v10Key)return;let k=img.dataset.v10Key,i=+img.dataset.v10Person;if(!img.dataset.v10Retry){img.dataset.v10Retry="1";img.src=V10_ASSETS[k]}else if(img.dataset.v10Retry==="1"&&k!==v10key(i)){img.dataset.v10Retry="2";img.src=V10_ASSETS[v10key(i)]}else{img.dataset.v10Retry="3";img.style.visibility="hidden";img.parentElement?.classList.add("v10-image-unavailable")}},true);
-page="title";render();
