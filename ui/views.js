@@ -143,7 +143,8 @@
     const pref = brand ? null : (D.places.prefectures.some(p => p.id === query.pref) ? query.pref : '');
     const taste = {};
     D.catalog.axes.forEach(a => { taste[a] = 3; });
-    return { editId: null, brand, custom: false, name: '', pref, search: '', grade: 'unknown', date: todayISO(), place: '', taste, rating: 3, memo: '' };
+    const name = !brand && typeof query.name === 'string' ? query.name.trim().slice(0, R.LIMITS.name) : '';
+    return { editId: null, brand, custom: !!name, name, pref, search: '', grade: 'unknown', date: todayISO(), place: '', taste, rating: 3, memo: '' };
   }
   function draftFrom(r) {
     return { editId: r.id, brand: r.brand, custom: !r.brand, name: r.name || '', pref: r.pref, search: '', grade: r.grade, date: r.date, place: r.place || '', taste: { ...r.taste }, rating: r.rating, memo: r.memo || '' };
@@ -212,13 +213,20 @@
   function book(tab) {
     const s = S.get();
     let html = heading(tx('book.title'), t('book.sub'));
-    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + [['', 'records'], ['brands', 'brands'], ['badges', 'badges']].map(([path, id]) =>
+    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + [['', 'records'], ['brands', 'brands'], ['db', 'db'], ['badges', 'badges']].map(([path, id]) =>
       '<a href="#/book' + (path ? '/' + path : '') + '" class="' + ((tab || '') === path ? 'active' : '') + '">' + tx('book.tab.' + id) + '</a>').join('') + '</nav>';
     if (tab === 'brands') {
       html += '<div class="search"><input type="search" data-filter="q" value="' + esc(bookFilter.q) + '" placeholder="' + tx('book.search') + '" aria-label="' + tx('book.search') + '">' +
         '<select data-filter="region" aria-label="' + tx('book.filter.all') + '"><option value="all">' + tx('book.filter.all') + '</option>' + D.places.regions.map(r => '<option value="' + r + '"' + (bookFilter.region === r ? ' selected' : '') + '>' + tx('region.' + r + '.name') + '</option>').join('') + '</select>' +
         '<label class="kb-check"><input type="checkbox" data-filter="fav"' + (bookFilter.fav ? ' checked' : '') + '> ' + tx('book.filter.fav') + '</label></div>';
       html += '<div id="brandList">' + brandList() + '</div>';
+    } else if (tab === 'db') {
+      html += '<p class="small">' + tx('db.help') + '</p>';
+      html += '<div class="search kb-db-search"><input type="search" data-db="q" value="' + esc(dbState.q) + '" placeholder="' + tx('db.search') + '" aria-label="' + tx('db.search') + '" enterkeyhint="search">' +
+        '<select data-db="area" aria-label="' + tx('db.area') + '"><option value="">' + tx('db.area.all') + '</option>' +
+        D.places.regions.map(rg => '<optgroup label="' + tx('region.' + rg + '.name') + '"><option value="region:' + rg + '"' + (dbState.area === 'region:' + rg ? ' selected' : '') + '>' + tx('db.area.region', t('region.' + rg + '.name')) + '</option>' +
+          R.prefsOf(rg).map(p => '<option value="' + p + '"' + (dbState.area === p ? ' selected' : '') + '>' + esc(prefName(p)) + '</option>').join('') + '</optgroup>').join('') + '</select></div>';
+      html += '<div id="dbList" aria-live="polite">' + dbList() + '</div>';
     } else if (tab === 'badges') {
       const earned = new Set(R.earnedBadges(s));
       html += '<div class="kb-badges">' + R.badgeDefs.map(b => { const x = badgeText(b.id), on = earned.has(b.id); return '<div class="kb-badge' + (on ? ' on' : '') + '"><span class="kb-badge-mark">' + (on ? '★' : '☆') + '</span><b>' + esc(x.name) + '</b><small>' + esc(on ? x.desc : t('book.badge.locked') + '・' + x.desc) + '</small></div>'; }).join('') + '</div>';
@@ -234,6 +242,27 @@
     const rows = D.catalog.brands.filter(b => (bookFilter.region === 'all' || prefRegion.get(b.pref) === bookFilter.region) && (!bookFilter.fav || s.favorites.includes(b.id)) &&
       (!q || ['name', 'brewery', 'place', 'type', 'desc'].map(k => t('brand.' + b.id + '.' + k)).join(' ').toLowerCase().includes(q)));
     return '<p class="small">' + tx('book.count', rows.length) + '</p><div class="grid kb-brands">' + rows.map(brandCard).join('') + '</div>';
+  }
+
+  /* ---------- Shared sake database (Supabase table sake_brands, searched by app.js) ---------- */
+  const dbState = { q: '', area: '', rows: [], count: 0, status: 'idle', key: '' };
+  function dbCard(b) {
+    const ageOk = S.get().ageOk === true;
+    const where = [prefName(b.pref), b.city].filter(Boolean).join('・');
+    return '<article class="kb-db-item"><div><h3>' + esc(b.name) + (b.name_kana && b.name_kana !== b.name ? '<small>' + esc(b.name_kana) + '</small>' : '') + '</h3>' +
+      '<p>' + esc(b.brewery) + '<span>' + esc(where) + '</span></p>' + (b.description ? '<p class="small">' + esc(b.description) + '</p>' : '') + '</div>' +
+      '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx('book.brand.record') + '</a>' : '') +
+      (b.url ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + '</div></article>';
+  }
+  function dbList() {
+    const C = root.KB_CLOUD;
+    if (!C || !C.enabled) return '<p class="empty">' + tx('db.off') + '</p>';
+    if (dbState.status === 'error') return '<p class="empty">' + tx('db.error') + '</p><div class="row kb-center"><button class="btn secondary" data-action="db-retry">' + tx('db.retry') + '</button></div>';
+    if (dbState.status === 'loading' && !dbState.rows.length) return '<p class="empty">' + tx('db.loading') + '</p>';
+    if (dbState.status === 'idle') return '';
+    if (!dbState.rows.length) return '<p class="empty">' + tx('db.none') + '</p>';
+    return '<p class="small">' + tx('book.count', dbState.count) + '</p><div class="kb-db-list">' + dbState.rows.map(dbCard).join('') + '</div>' +
+      (dbState.rows.length < dbState.count ? '<div class="row kb-center"><button class="btn secondary" data-action="db-more"' + (dbState.status === 'loading' ? ' disabled' : '') + '>' + tx('db.more') + '</button></div>' : '');
   }
 
   /* ---------- Learn ---------- */
@@ -330,5 +359,5 @@
       '</div></div>';
   }
 
-  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandStep, brandList, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
+  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandStep, brandList, dbList, dbState, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
 })(window);

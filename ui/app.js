@@ -59,6 +59,37 @@
     else root.scrollTo(0, y);
     lastKey = key;
     if (route.name === 'settings') showCloudStatus();
+    if (route.name === 'book' && route.arg === 'db') searchDb();
+  }
+
+  /* ---------- Shared sake database ---------- */
+  // Runs the search for the current query and area unless it already ran; more=true loads the next page.
+  let dbSeq = 0, dbTimer = null;
+  function areaPrefs(area) {
+    if (!area) return null;
+    return area.startsWith('region:') ? R.prefsOf(area.slice(7)) : [area];
+  }
+  function drawDb() { const box = doc.getElementById('dbList'); if (box) box.innerHTML = V.dbList(); }
+  function searchDb({ more = false, force = false } = {}) {
+    const C = root.KB_CLOUD, st = V.dbState;
+    if (!C || !C.enabled) return;
+    const key = st.q.trim() + '|' + st.area;
+    if (!more && !force && key === st.key && st.status !== 'error') return;
+    const seq = ++dbSeq, offset = more ? st.rows.length : 0;
+    if (!more) { st.key = key; st.rows = []; st.count = 0; }
+    st.status = 'loading';
+    drawDb();
+    C.searchBrands({ q: st.q, prefs: areaPrefs(st.area), offset }).then(({ rows, count }) => {
+      if (seq !== dbSeq) return;
+      st.rows = more ? st.rows.concat(rows) : rows;
+      st.count = count;
+      st.status = 'done';
+      drawDb();
+    }, () => {
+      if (seq !== dbSeq) return;
+      st.status = 'error';
+      drawDb();
+    });
   }
 
   // Supabase connection status on the settings screen (game/cloud.js).
@@ -190,7 +221,9 @@
       const rec = el.dataset.id ? S.get().records.find(r => r.id === el.dataset.id) : null;
       root.KB_SHARE.share(el.dataset.kind || 'map', rec);
     },
-    'start-to': () => markTitleSeen()
+    'start-to': () => markTitleSeen(),
+    'db-more': () => searchDb({ more: true }),
+    'db-retry': () => searchDb({ force: true })
   };
 
   doc.addEventListener('click', e => {
@@ -204,6 +237,11 @@
   doc.addEventListener('input', e => {
     const el = e.target;
     if (el.closest('#recordForm')) syncField(el, true);
+    if (el.dataset.db) {
+      V.dbState[el.dataset.db] = el.value;
+      clearTimeout(dbTimer);
+      dbTimer = setTimeout(searchDb, el.tagName === 'SELECT' ? 0 : 300);
+    }
     if (el.dataset.filter) {
       const f = V.bookFilter;
       f[el.dataset.filter] = el.type === 'checkbox' ? el.checked : el.value;

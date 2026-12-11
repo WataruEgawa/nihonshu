@@ -168,5 +168,17 @@
   "settings.cloud.checking": "Checking the connection…",
   "settings.cloud.ok": "Connected. Notes are still saved on this device for now.",
   "settings.cloud.off": "Not set up.",
-  "settings.cloud.error": "Could not connect. Check your network."
+  "settings.cloud.error": "Could not connect. Check your network.",
+  "book.tab.db": "Database",
+  "db.help": "A database of sake brands from all over Japan. Search by brand, reading, brewery or town.",
+  "db.search": "Search brands, breweries, readings",
+  "db.area": "Area",
+  "db.area.all": "All of Japan",
+  "db.area.region": "All of {0}",
+  "db.loading": "Loading…",
+  "db.none": "Nothing found.",
+  "db.error": "Could not reach the database.",
+  "db.retry": "Try again",
+  "db.more": "Show more",
+  "db.off": "The database is not set up."
 }

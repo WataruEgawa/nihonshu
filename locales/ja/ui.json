@@ -168,5 +168,17 @@
   "settings.cloud.checking": "接続を確認しています…",
   "settings.cloud.ok": "接続しました。記録は今のところこの端末に保存されます。",
   "settings.cloud.off": "未設定です。",
-  "settings.cloud.error": "接続できませんでした。通信環境を確認してください。"
+  "settings.cloud.error": "接続できませんでした。通信環境を確認してください。",
+  "book.tab.db": "データベース",
+  "db.help": "全国の日本酒の銘柄データベースです。銘柄名・読み・酒蔵・市町村で検索できます。",
+  "db.search": "銘柄・酒蔵・読みで検索",
+  "db.area": "地域",
+  "db.area.all": "全国",
+  "db.area.region": "{0}のすべて",
+  "db.loading": "読み込んでいます…",
+  "db.none": "見つかりませんでした。",
+  "db.error": "データベースに接続できませんでした。",
+  "db.retry": "もう一度試す",
+  "db.more": "もっと見る",
+  "db.off": "データベースが設定されていません。"
 }
