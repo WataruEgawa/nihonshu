@@ -176,5 +176,7 @@
   "record.db.head": "全国の銘柄データベース",
   "record.db.hint": "銘柄名や酒蔵を入力すると、全国の銘柄データベースからも探せます。",
   "record.db.more": "ほか{0}件。もう少し詳しく入力してください。",
-  "pref.brands.all": "この県の銘柄をすべて見る（{0}件）"
+  "pref.brands.all": "この県の銘柄をすべて見る（{0}件）",
+  "db.recorded": "記録済み・{0}杯",
+  "db.record.again": "もう一度記録"
 }
