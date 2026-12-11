@@ -35,6 +35,8 @@ npm run dev       # public/ をビルドして http://localhost:8080 で確認
 
 文言を足すときは、`locales/ja/*.json` と `locales/en/*.json` の両方に同じIDで追加し、`npm run locales` を実行する。銘柄を足すときは `data/catalog.js` にIDと県・URL・色を、`locales/*/catalog.json` に `brand.<id>.{name,brewery,place,type,desc,label}` を追加する。
 
+絵を追加するときは [docs/art-style-guide.md](docs/art-style-guide.md) を画像生成AIに読み込ませる。
+
 旧版（v0.3〜v1.2）の学習済み章とお気に入りは、初回起動時に自動で引き継ぐ。
 
 登場人物・背景・瓶は創作画。実在の酒蔵・銘柄の情報は各公式サイトなどをもとにした学習用の要約で、各社とは関係ありません。地域の説明は確認のうえ随時更新してください。
