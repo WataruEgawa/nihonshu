@@ -42,7 +42,7 @@ Vercel の nihonshu プロジェクトには Production・Preview・Development 
 
 ### テーブル
 
-- `sake_brands`：全国の銘柄データベース（銘柄・読み・酒蔵・都道府県・市町村・説明・URL）。誰でも読めるが、API からは書き込めない（RLS）。酒帖の「データベース」タブで検索する。追加・修正は SQL で行う（Supabase のダッシュボード、またはチャットから Supabase コネクタ経由）。サンプルとして 409 銘柄（47都道府県）を `supabase/seed/` から投入済み。
+- `sake_brands`：全国の銘柄データベース（銘柄・読み・酒蔵・都道府県・市町村・説明・URL）。誰でも読めるが、API からは書き込めない（RLS）。酒帖の「データベース」タブで検索する。追加・修正は SQL で行う（Supabase のダッシュボード、またはチャットから Supabase コネクタ経由）。サンプルとして 776 銘柄（47都道府県）を `supabase/seed/` から投入済み。
 
 テーブル定義は `supabase/migrations/` にあり、Supabase プロジェクトには適用済み。
 
