@@ -58,6 +58,57 @@
     if (key !== lastKey && !keepScroll) { root.scrollTo(0, 0); if (route.name !== 'home') { const h = app.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
     else root.scrollTo(0, y);
     lastKey = key;
+    if (route.name === 'settings') showCloudStatus();
+    if (route.name === 'book' && route.arg === 'db') searchDb();
+    if (route.name === 'pref') searchPrefDb(route.arg);
+  }
+
+  /* ---------- Shared sake database ---------- */
+  // Runs the search for the current query and area unless it already ran; more=true loads the next page.
+  let dbSeq = 0, dbTimer = null;
+  function areaPrefs(area) {
+    if (!area) return null;
+    return area.startsWith('region:') ? R.prefsOf(area.slice(7)) : [area];
+  }
+  function drawDb() { const box = doc.getElementById('dbList'); if (box) box.innerHTML = V.dbList(); }
+  function searchPrefDb(pref) {
+    const C = root.KB_CLOUD, st = V.prefDb;
+    if (!C || !C.enabled) return;
+    const draw = () => { const box = doc.getElementById('prefDb'); if (box) box.innerHTML = V.prefDbList(); };
+    if (st.pref === pref && st.status === 'done') { draw(); return; }
+    st.pref = pref; st.rows = []; st.status = 'loading'; draw();
+    C.searchBrands({ prefs: [pref], limit: 12 }).then(({ rows, count }) => {
+      if (st.pref !== pref) return;
+      st.rows = rows; st.count = count; st.status = 'done'; draw();
+    }, () => { if (st.pref !== pref) return; st.status = 'error'; draw(); });
+  }
+  function searchDb({ more = false, force = false } = {}) {
+    const C = root.KB_CLOUD, st = V.dbState;
+    if (!C || !C.enabled) return;
+    const key = st.q.trim() + '|' + st.area;
+    if (!more && !force && key === st.key && st.status !== 'error') return;
+    const seq = ++dbSeq, offset = more ? st.rows.length : 0;
+    if (!more) { st.key = key; st.rows = []; st.count = 0; }
+    st.status = 'loading';
+    drawDb();
+    C.searchBrands({ q: st.q, prefs: areaPrefs(st.area), offset }).then(({ rows, count }) => {
+      if (seq !== dbSeq) return;
+      st.rows = more ? st.rows.concat(rows) : rows;
+      st.count = count;
+      st.status = 'done';
+      drawDb();
+    }, () => {
+      if (seq !== dbSeq) return;
+      st.status = 'error';
+      drawDb();
+    });
+  }
+
+  // Supabase connection status on the settings screen (game/cloud.js).
+  function showCloudStatus() {
+    const C = root.KB_CLOUD;
+    if (!C || !C.enabled) return;
+    C.check().then(state => { const el = app.querySelector('[data-cloud-status]'); if (el) el.textContent = t('settings.cloud.' + state); });
   }
 
   // Title screen once per browser session, inserted through the shared AI HEART view hook.
@@ -102,7 +153,23 @@
     if (el.name.startsWith('taste.')) { d.taste[el.name.slice(6)] = Number(el.value); el.setAttribute('aria-valuetext', el.value); }
     else if (el.name === 'rating') d.rating = Number(el.value);
     else if (el.name in d) d[el.name] = el.value;
-    if (el.name === 'search' && live) { const box = doc.getElementById('brandResults'); if (box) box.innerHTML = V.brandResults(); }
+    if (el.name === 'search' && live) { clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
+  }
+  // Brand search on the record form also looks in the shared database.
+  let brandDbTimer = null, brandDbSeq = 0;
+  function drawBrandDb() { const box = doc.getElementById('brandDbResults'); if (box) box.innerHTML = V.brandDbResults(); }
+  function searchBrandDb() {
+    const C = root.KB_CLOUD, d = V.getDraft(), st = V.brandDb;
+    if (!C || !C.enabled || !d) return;
+    const q = d.search.trim();
+    if (!q) { st.q = ''; st.rows = []; st.status = 'idle'; drawBrandDb(); return; }
+    if (q === st.q && st.status === 'done') { drawBrandDb(); return; }
+    const seq = ++brandDbSeq;
+    st.q = q; st.status = 'loading'; drawBrandDb();
+    C.searchBrands({ q, limit: 20 }).then(({ rows, count }) => {
+      if (seq !== brandDbSeq) return;
+      st.rows = rows; st.count = count; st.status = 'done'; drawBrandDb();
+    }, () => { if (seq !== brandDbSeq) return; st.status = 'error'; drawBrandDb(); });
   }
   function redrawBrandStep() {
     const box = doc.getElementById('brandStep');
@@ -157,11 +224,11 @@
   const actions = {
     age: el => S.update(s => { s.ageOk = el.dataset.value === 'yes'; }, 'age'),
     'age-reset': () => S.update(s => { s.ageOk = null; }, 'age'),
-    fav: el => S.update(s => { const id = el.dataset.id; s.favorites = s.favorites.includes(id) ? s.favorites.filter(x => x !== id) : [...s.favorites, id]; }, 'fav'),
     'pick-brand': el => { const d = V.getDraft(); d.brand = el.dataset.id; d.custom = false; redrawBrandStep(); },
+    'pick-db': el => { const d = V.getDraft(); d.brand = null; d.custom = true; d.name = el.dataset.name; d.pref = el.dataset.pref; redrawBrandStep(); },
     unpick: () => { const d = V.getDraft(); d.brand = null; redrawBrandStep(); },
     custom: () => { const d = V.getDraft(); d.custom = true; d.brand = null; redrawBrandStep(); },
-    uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); },
+    uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); searchBrandDb(); },
     'delete-record': el => {
       if (!root.confirm(t('record.delete.confirm'))) return;
       const id = el.dataset.id;
@@ -182,7 +249,10 @@
       const rec = el.dataset.id ? S.get().records.find(r => r.id === el.dataset.id) : null;
       root.KB_SHARE.share(el.dataset.kind || 'map', rec);
     },
-    'start-to': () => markTitleSeen()
+    'start-to': () => markTitleSeen(),
+    'db-more': () => searchDb({ more: true }),
+    'db-pref': el => { V.dbState.q = ''; V.dbState.area = el.dataset.id; },
+    'db-retry': () => searchDb({ force: true })
   };
 
   doc.addEventListener('click', e => {
@@ -196,11 +266,10 @@
   doc.addEventListener('input', e => {
     const el = e.target;
     if (el.closest('#recordForm')) syncField(el, true);
-    if (el.dataset.filter) {
-      const f = V.bookFilter;
-      f[el.dataset.filter] = el.type === 'checkbox' ? el.checked : el.value;
-      const box = doc.getElementById('brandList');
-      if (box) box.innerHTML = V.brandList();
+    if (el.dataset.db) {
+      V.dbState[el.dataset.db] = el.value;
+      clearTimeout(dbTimer);
+      dbTimer = setTimeout(searchDb, el.tagName === 'SELECT' ? 0 : 300);
     }
   });
   doc.addEventListener('change', e => {

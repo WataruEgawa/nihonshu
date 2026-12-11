@@ -412,3 +412,21 @@ input[type=checkbox] { accent-color: var(--seal); width: 18px; height: 18px; }
 .kb-pref-label circle { fill: var(--gold); stroke: #110e18; stroke-width: 2; }
 .kb-pref-label text { fill: #fff3e6; font: 700 22px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #110e18d9; stroke-width: 5px; stroke-linejoin: round; }
 @media (min-width: 760px) { .kb-pref-label text { font-size: 18px; } }
+
+/* Shared sake database (book > database) */
+.kb-db-list { display: grid; gap: 10px; }
+.kb-db-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid #ffffff14; border-radius: 14px; background: var(--surface); }
+.kb-db-item h3 { margin: 0 0 4px; font: 600 17px var(--serif); color: var(--text); }
+.kb-db-item h3 small { margin-left: 8px; font: 12px var(--sans); color: var(--faint); }
+.kb-db-item p { margin: 0; font: 13px var(--sans); color: var(--muted); }
+.kb-db-item p span { margin-left: 8px; color: var(--faint); }
+.kb-db-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.kb-db-actions .btn { min-height: 38px; padding: 8px 12px; font-size: 13px; }
+.kb-center { justify-content: center; margin-top: 12px; }
+.kb-db-search input[type=search] { flex: 1 1 100%; }
+.kb-db-search select { flex: 1 1 auto; }
+.kb-picklist-db { margin-top: 10px; }
+.kb-picklist-head { margin: 0; padding: 10px 14px 6px; font: 600 12px var(--sans); color: var(--gold); letter-spacing: .06em; }
+.kb-pad { padding: 4px 14px 10px; }
+.kb-db-note { font: 13px var(--sans); color: var(--muted); margin: 0 0 12px; }
+.kb-picklist:empty { display: none; }
