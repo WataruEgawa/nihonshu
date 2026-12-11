@@ -1,6 +1,6 @@
 {
   "name": "kamoshi-biyori",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "醸し日和: 飲んだ日本酒を記録して47都道府県のスタンプを集める日本酒スタンプ帖",
   "scripts": {

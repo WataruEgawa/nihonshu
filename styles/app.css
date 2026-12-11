@@ -385,3 +385,16 @@ input[type=checkbox] { accent-color: var(--seal); width: 18px; height: 18px; }
 [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none !important; }
 .search input[type=checkbox] { flex: none; width: 18px; min-height: 0; padding: 0; }
 @media (min-width: 760px) { .kb-talk-box { max-width: 640px; } }
+
+/* Share */
+.kb-hero-actions { display: grid; gap: 10px; }
+.kb-share-btn .kb-icon { width: 18px; height: 18px; }
+.kb-hero .kb-share-btn { background: #110e1866; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.kb-map-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kb-map-top .btn { flex: none; min-height: 40px; padding: 8px 16px; }
+.kb-share-card h2 { margin-top: 0; }
+.kb-share-preview { display: block; width: min(260px, 70%); margin: 4px auto 12px; border-radius: 14px; border: 1px solid var(--hair-2); box-shadow: var(--shadow); }
+.kb-share-text { font-size: 13px; line-height: 1.7; color: var(--dim); text-align: left; background: var(--surface); border-radius: var(--radius-s); padding: 10px 12px; }
+.kb-share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 6px; }
+.kb-share-actions .btn { font-size: 13px; padding: 10px 12px; }
+.kb-modal-actions .btn .kb-icon { width: 18px; height: 18px; }

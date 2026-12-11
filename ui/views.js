@@ -54,7 +54,8 @@
     const pct = stamped.size / 47 * 100;
     let html = '<section class="kb-hero"><img class="kb-hero-art" src="assets/title.jpg" alt=""><div class="kb-hero-shade"></div><div class="kb-hero-body">' + logo() +
       '<div class="kb-hero-progress"><div class="kb-ring" style="--p:' + pct.toFixed(1) + '"><b>' + stamped.size + '</b><small>/47</small></div><div><span>' + tx('home.stats.prefs') + '</span><div class="meter"><i style="width:' + pct + '%"></i></div></div></div>' +
-      '<div class="kb-hero-actions"><a class="btn primary kb-lg" href="#/record">' + icon('record') + tx('home.cta.record') + '</a></div></div></section>';
+      '<div class="kb-hero-actions"><a class="btn primary kb-lg" href="#/record">' + icon('record') + tx('home.cta.record') + '</a>' +
+      (stamped.size ? '<button class="btn ghost kb-share-btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>' : '') + '</div></div></section>';
 
     if (s.ageOk === null) html += ageGate();
     else if (s.ageOk === false) html += minorNotice();
@@ -88,7 +89,8 @@
   /* ---------- Map ---------- */
   function map() {
     const s = S.get(), stamped = R.stampedPrefs(s);
-    let html = heading(tx('map.title'), t('map.sub')) + '<p class="small">' + tx('map.help') + '</p>';
+    let html = heading(tx('map.title'), t('map.sub')) + '<div class="kb-map-top"><p class="small">' + tx('map.help') + '</p>' +
+      (stamped.size ? '<button class="btn kb-share-btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>' : '') + '</div>';
     html += '<div class="kb-map-wrap">' + tileMap(stamped) + '<div class="kb-legend"><span><i class="on"></i>' + tx('map.legend.done') + '</span><span><i></i>' + tx('map.legend.todo') + '</span><b>' + tx('home.progress', stamped.size) + '</b></div></div>';
     html += '<div class="kb-regions">' + R.regionProgress(s).map(r =>
       '<section class="panel kb-region r-' + r.id + '"><div class="kb-region-head"><h3>' + tx('region.' + r.id + '.name') + ' <small>' + tx('region.' + r.id + '.tag') + '</small></h3><b>' + tx('map.region.progress', r.done, r.total) + '</b></div>' +
@@ -322,7 +324,7 @@
       '<h2 id="stampTitle">' + (isNew ? tx('stamp.new') : tx('stamp.again', reaction.cups)) + '</h2><p class="kb-stamp-brand">' + esc(brandLabel(record)) + '</p>' +
       '<div class="kb-talk compact"><div class="kb-talk-art">' + charImg(reaction.guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + reaction.guide + '.name') + '</span><p>' + esc(line) + '</p></div></div>' +
       (badges.length ? '<div class="kb-new-badges"><h3>' + tx('stamp.badges') + '</h3>' + badges.map(id => { const x = badgeText(id); return '<div class="kb-badge on"><span class="kb-badge-mark">★</span><b>' + esc(x.name) + '</b><small>' + esc(x.desc) + '</small></div>'; }).join('') + '</div>' : '') +
-      '<div class="row kb-modal-actions"><a class="btn secondary" href="#/pref/' + record.pref + '" data-action="close-modal">' + tx('stamp.map') + '</a><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +
+      '<div class="row kb-modal-actions"><button class="btn secondary" data-action="share" data-kind="stamp" data-id="' + esc(record.id) + '">' + icon('share') + tx('share.button') + '</button><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +
       '</div></div>';
   }
 

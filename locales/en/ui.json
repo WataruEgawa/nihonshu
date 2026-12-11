@@ -147,5 +147,20 @@
   "menu.book.sub": "Look back on your notes",
   "menu.brands.sub": "Brands from across Japan",
   "menu.learn.sub": "Eight brewing chapters",
-  "home.stats.lessons": "Chapters done"
+  "home.stats.lessons": "Chapters done",
+  "share.button": "Share",
+  "share.title": "Share",
+  "share.map": "Stamp map",
+  "share.text.map": "I've collected stamps from {0}/47 prefectures ({1} cups) in the sake stamp book Kamoshi Biyori.",
+  "share.text.stamp": "New stamp from {0} with {1}. That makes {2}/47 prefectures.",
+  "share.tags": "#KamoshiBiyori #sake",
+  "share.image.count": "{0} / 47 prefectures",
+  "share.image.sub": "{0} cups logged · {1} titles",
+  "share.x": "Post on X",
+  "share.line": "Send on LINE",
+  "share.copy": "Copy link",
+  "share.save": "Save image",
+  "share.hint": "To post the picture too, save it and attach it to your post.",
+  "share.copied": "Copied",
+  "share.saved": "Image saved"
 }

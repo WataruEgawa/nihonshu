@@ -178,6 +178,10 @@
     reset: () => { if (root.confirm(t('settings.reset.confirm'))) { S.reset(); toast(t('settings.reset.done')); render({ keepScroll: true }); } },
     'close-modal': () => closeModal(),
     start: () => { markTitleSeen(); render(); },
+    share: el => {
+      const rec = el.dataset.id ? S.get().records.find(r => r.id === el.dataset.id) : null;
+      root.KB_SHARE.share(el.dataset.kind || 'map', rec);
+    },
     'start-to': () => markTitleSeen()
   };
 
