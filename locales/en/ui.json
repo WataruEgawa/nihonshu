@@ -162,5 +162,6 @@
   "share.save": "Save image",
   "share.hint": "To post the picture too, save it and attach it to your post.",
   "share.copied": "Copied",
-  "share.saved": "Image saved"
+  "share.saved": "Image saved",
+  "settings.source.map": "Map boundaries: Natural Earth (public domain)"
 }

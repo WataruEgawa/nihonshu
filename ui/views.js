@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const { t } = root.KB_I18N;
-  const { esc, tx, charImg, icon, seal, stars, tasteBars, tileMap, brandLabel, bottleFor, heading } = root.KB_UI;
+  const { esc, tx, charImg, icon, seal, stars, tasteBars, japanMap, brandLabel, bottleFor, heading } = root.KB_UI;
   const D = root.KB_DATA, R = root.KB_RULES, S = root.KB_STORE;
   const CHARS = Object.keys(D.catalog.characters);
 
@@ -91,7 +91,7 @@
     const s = S.get(), stamped = R.stampedPrefs(s);
     let html = heading(tx('map.title'), t('map.sub')) + '<div class="kb-map-top"><p class="small">' + tx('map.help') + '</p>' +
       (stamped.size ? '<button class="btn kb-share-btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>' : '') + '</div>';
-    html += '<div class="kb-map-wrap">' + tileMap(stamped) + '<div class="kb-legend"><span><i class="on"></i>' + tx('map.legend.done') + '</span><span><i></i>' + tx('map.legend.todo') + '</span><b>' + tx('home.progress', stamped.size) + '</b></div></div>';
+    html += '<div class="kb-map-wrap">' + japanMap(stamped) + '<div class="kb-legend"><span><i class="on"></i>' + tx('map.legend.done') + '</span><span><i></i>' + tx('map.legend.todo') + '</span><b>' + tx('home.progress', stamped.size) + '</b></div></div>';
     html += '<div class="kb-regions">' + R.regionProgress(s).map(r =>
       '<section class="panel kb-region r-' + r.id + '"><div class="kb-region-head"><h3>' + tx('region.' + r.id + '.name') + ' <small>' + tx('region.' + r.id + '.tag') + '</small></h3><b>' + tx('map.region.progress', r.done, r.total) + '</b></div>' +
       '<div class="meter"><i style="width:' + r.done / r.total * 100 + '%"></i></div><p class="small">' + tx('region.' + r.id + '.desc') + '</p>' +
@@ -307,7 +307,8 @@
       (s.ageOk !== null ? '<div class="row kb-gap"><button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div>' : '') + '</section>' +
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
-      '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li></ul>' +
+      '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
+      '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +
       '<p class="note">' + tx('settings.version', root.KB_VERSION || 'dev') + '</p></section>';
   }
 

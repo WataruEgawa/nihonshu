@@ -62,19 +62,23 @@
     return root.KB_I18N.lang === 'ja' ? name : name.slice(0, 3);
   }
 
-  // Tile map: one square per prefecture.
-  function tileMap(stamped, { size = 34, gap = 3 } = {}) {
-    const { cols, rows } = D.places.grid, step = size + gap;
-    const w = cols * step - gap, h = rows * step - gap;
-    let out = '<svg class="kb-map" viewBox="0 0 ' + w + ' ' + h + '" role="group" aria-label="' + tx('map.title') + '">';
-    for (const p of D.places.prefectures) {
-      const on = stamped.has(p.id), x = p.x * step, y = p.y * step, name = t('pref.' + p.id + '.name');
-      const label = prefShort(p.id);
-      const fs = label.length > 3 ? 8.5 : label.length > 2 ? 10 : 12;
-      out += '<a href="#/pref/' + p.id + '" class="kb-tile r-' + p.region + (on ? ' on' : '') + '" aria-label="' + esc(name + '・' + (on ? t('map.legend.done') : t('map.legend.todo'))) + '">' +
-        '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" rx="5"/>' +
-        (on ? '<circle cx="' + (x + size - 7) + '" cy="' + (y + 7) + '" r="4.2" class="dot"/>' : '') +
-        '<text x="' + (x + size / 2) + '" y="' + (y + size / 2 + fs / 3) + '" font-size="' + fs + '" text-anchor="middle">' + esc(label) + '</text></a>';
+  // Map of Japan with real prefecture shapes (data/japan-map.js, from Natural Earth).
+  // Small prefectures get an invisible, larger tap area; Okinawa sits in an inset.
+  function japanMap(stamped) {
+    const M = D.japanMap, regionOf = new Map(D.places.prefectures.map(p => [p.id, p.region]));
+    const order = D.places.prefectures.map(p => p.id).sort((a, b) => M.prefs[b].area - M.prefs[a].area);
+    let out = '<svg class="kb-jmap" viewBox="0 0 ' + M.w + ' ' + M.h + '" role="group" aria-label="' + tx('map.title') + '">' +
+      '<rect class="kb-jmap-inset" x="' + M.inset.x + '" y="' + M.inset.y + '" width="' + M.inset.w + '" height="' + M.inset.h + '" rx="10"/>';
+    for (const id of order) {
+      const p = M.prefs[id], on = stamped.has(id), name = t('pref.' + id + '.name');
+      out += '<a href="#/pref/' + id + '" class="kb-pref r-' + regionOf.get(id) + (on ? ' on' : '') + '" aria-label="' + esc(name + '・' + (on ? t('map.legend.done') : t('map.legend.todo'))) + '">' +
+        '<path d="' + p.d + '"/>' + (p.area < 1400 ? '<circle class="hit" cx="' + p.lx + '" cy="' + p.ly + '" r="18"/>' : '') + '<title>' + esc(name) + '</title></a>';
+    }
+    // Labels for stamped prefectures, drawn last so they sit on top.
+    for (const id of order) {
+      if (!stamped.has(id)) continue;
+      const p = M.prefs[id];
+      out += '<g class="kb-pref-label" aria-hidden="true"><circle cx="' + p.lx + '" cy="' + p.ly + '" r="7"/><text x="' + p.lx + '" y="' + (p.ly - 14) + '">' + esc(prefShort(id)) + '</text></g>';
     }
     return out + '</svg>';
   }
@@ -89,5 +93,5 @@
 
   function heading(title, sub) { return '<div class="section"><h2>' + title + '</h2><small>' + sub + '</small></div>'; }
 
-  root.KB_UI = Object.freeze({ esc, tx, charSrc, charImg, icon, seal, stars, tasteBars, tileMap, brandLabel, bottleFor, heading, prefShort });
+  root.KB_UI = Object.freeze({ esc, tx, charSrc, charImg, icon, seal, stars, tasteBars, japanMap, brandLabel, bottleFor, heading, prefShort });
 })(window);

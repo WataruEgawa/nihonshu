@@ -51,19 +51,26 @@
     ctx.fillStyle = '#b8ab95'; ctx.font = '500 26px ' + SANS;
     ctx.fillText(t('share.image.sub', state.records.length, R.earnedBadges(state).length), W / 2, 444);
 
-    // Tile map
-    const { cols, rows } = D.places.grid, gap = 7, y0 = 500;
-    const size = Math.floor(Math.min((W - 120 - gap * (cols - 1)) / cols, (H - y0 - 130 - gap * (rows - 1)) / rows));
-    const mapW = cols * size + (cols - 1) * gap, x0 = (W - mapW) / 2;
+    // Map of Japan with real prefecture shapes
+    const M = D.japanMap, top = 480, bottom = H - 120;
+    const k = Math.min((W - 100) / M.w, (bottom - top) / M.h);
+    const ox = (W - M.w * k) / 2, oy = top;
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+    roundRect(ctx, M.inset.x, M.inset.y, M.inset.w, M.inset.h, 10);
+    ctx.lineWidth = 1.5 / k; ctx.strokeStyle = 'rgba(232,194,122,0.3)'; ctx.stroke();
     for (const p of D.places.prefectures) {
-      const x = x0 + p.x * (size + gap), y = y0 + p.y * (size + gap), on = stamped.has(p.id);
-      roundRect(ctx, x, y, size, size, 10);
-      ctx.fillStyle = on ? '#c0473d' : 'rgba(255,240,214,0.07)'; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = on ? 'rgba(255,157,138,0.6)' : 'rgba(255,255,255,0.1)'; ctx.stroke();
-      const label = root.KB_UI.prefShort(p.id);
-      ctx.fillStyle = on ? '#fff3e6' : '#857a69';
-      ctx.font = '600 ' + (label.length > 2 ? 15 : 19) + 'px ' + SANS;
-      ctx.fillText(label, x + size / 2, y + size / 2 + 7);
+      const shape = new Path2D(M.prefs[p.id].d), on = stamped.has(p.id);
+      ctx.fillStyle = on ? '#c0473d' : 'rgba(255,240,214,0.1)'; ctx.fill(shape);
+      ctx.lineWidth = 1.2 / k; ctx.strokeStyle = on ? 'rgba(255,190,170,0.8)' : 'rgba(232,194,122,0.35)'; ctx.stroke(shape);
+    }
+    ctx.restore();
+    ctx.font = '700 22px ' + SANS;
+    for (const p of D.places.prefectures) {
+      if (!stamped.has(p.id)) continue;
+      const L = M.prefs[p.id], x = ox + L.lx * k, y = oy + L.ly * k, label = root.KB_UI.prefShort(p.id);
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(16,13,22,0.85)'; ctx.strokeText(label, x, y - 12);
+      ctx.fillStyle = '#fff3e6'; ctx.fillText(label, x, y - 12);
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = '#e6c07a'; ctx.fill();
     }
 
     ctx.fillStyle = '#857a69'; ctx.font = '500 24px ' + SANS;

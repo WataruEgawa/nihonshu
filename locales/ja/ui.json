@@ -162,5 +162,6 @@
   "share.save": "画像を保存",
   "share.hint": "画像も投稿したいときは、保存してから添付してください。",
   "share.copied": "コピーしました",
-  "share.saved": "画像を保存しました"
+  "share.saved": "画像を保存しました",
+  "settings.source.map": "地図の境界データ：Natural Earth（パブリックドメイン）"
 }

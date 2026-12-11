@@ -122,3 +122,13 @@ test('engine save manager round-trips a state and refuses future versions', () =
   assert.equal(saves.save(store.get()), false, 'never overwrite a save from a newer version');
   assert.equal(schema.read({ ...store.get(), records: [{ id: 'x' }] }), null);
 });
+
+test('map of Japan has a shape and a label point for every prefecture', () => {
+  const map = require('../data/japan-map.js');
+  for (const p of places.prefectures) {
+    const s = map.prefs[p.id];
+    assert.ok(s && /^M[\d. L]+Z/.test(s.d), p.id);
+    assert.ok(s.lx >= 0 && s.lx <= map.w && s.ly >= 0 && s.ly <= map.h, p.id + ' label inside');
+    assert.ok(s.area > 0, p.id);
+  }
+});

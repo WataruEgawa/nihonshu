@@ -398,3 +398,17 @@ input[type=checkbox] { accent-color: var(--seal); width: 18px; height: 18px; }
 .kb-share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 6px; }
 .kb-share-actions .btn { font-size: 13px; padding: 10px 12px; }
 .kb-modal-actions .btn .kb-icon { width: 18px; height: 18px; }
+
+/* Map of Japan (real shapes) */
+.kb-jmap { display: block; width: 100%; max-width: 680px; margin: auto; height: auto; touch-action: manipulation; }
+.kb-jmap-inset { fill: none; stroke: var(--hair-2); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.kb-pref path { fill: rgba(255, 240, 214, .09); stroke: rgba(232, 194, 122, .4); stroke-width: 1.2; stroke-linejoin: round; transition: fill .2s; }
+.kb-pref .hit { fill: transparent; stroke: none; }
+.kb-pref:hover path, .kb-pref:focus path { fill: rgba(232, 194, 122, .28); }
+.kb-pref.on path { fill: var(--seal); stroke: #ffbeaa; stroke-width: 1.4; }
+.kb-pref.on:hover path { fill: #d4564b; }
+.kb-pref:focus { outline: none; }
+.kb-pref:focus-visible path { stroke: var(--gold); stroke-width: 3; }
+.kb-pref-label circle { fill: var(--gold); stroke: #110e18; stroke-width: 2; }
+.kb-pref-label text { fill: #fff3e6; font: 700 22px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #110e18d9; stroke-width: 5px; stroke-linejoin: round; }
+@media (min-width: 760px) { .kb-pref-label text { font-size: 18px; } }
