@@ -147,7 +147,7 @@
     if (brandDb.status === 'loading') return head + '<p class="small kb-pad">' + tx('db.loading') + '</p>';
     if (brandDb.status === 'error') return head + '<p class="small kb-pad">' + tx('db.error') + '</p>';
     if (!brandDb.rows.length) return head + '<p class="small kb-pad">' + tx('db.none') + '</p>';
-    return head + brandDb.rows.map(b => '<button type="button" class="kb-pick" data-action="pick-db" data-name="' + esc(b.name) + '" data-pref="' + esc(b.pref) + '"><b>' + esc(b.name) + '</b><span>' + esc(b.brewery) + '・' + esc(prefName(b.pref)) + (b.city ? '・' + esc(b.city) : '') + '</span></button>').join('') +
+    return head + brandDb.rows.map(b => { const cups = cupsOf(b); return '<button type="button" class="kb-pick' + (cups ? ' done' : '') + '" data-action="pick-db" data-name="' + esc(b.name) + '" data-pref="' + esc(b.pref) + '"><b>' + esc(b.name) + (cups ? '<em class="kb-done-badge">' + tx('db.recorded', cups) + '</em>' : '') + '</b><span>' + esc(b.brewery) + '・' + esc(prefName(b.pref)) + (b.city ? '・' + esc(b.city) : '') + '</span></button>'; }).join('') +
       (brandDb.count > brandDb.rows.length ? '<p class="small kb-pad">' + tx('record.db.more', brandDb.count - brandDb.rows.length) + '</p>' : '');
   }
 
@@ -224,12 +224,19 @@
   }
   /* ---------- Shared sake database (Supabase table sake_brands, searched by app.js) ---------- */
   const dbState = { q: '', area: '', rows: [], count: 0, status: 'idle', key: '' };
+  // How many of my records are this database brand: same prefecture and the same name.
+  const normName = v => String(v || '').replace(/[\s\u3000]+/g, '');
+  function cupsOf(b) {
+    const name = normName(b.name);
+    return S.get().records.filter(r => r.pref === b.pref && normName(brandLabel(r)) === name).length;
+  }
   function dbCard(b) {
-    const ageOk = S.get().ageOk === true;
+    const ageOk = S.get().ageOk === true, cups = cupsOf(b);
     const where = [prefName(b.pref), b.city].filter(Boolean).join('・');
-    return '<article class="kb-db-item"><div><h3>' + esc(b.name) + (b.name_kana && b.name_kana !== b.name ? '<small>' + esc(b.name_kana) + '</small>' : '') + '</h3>' +
+    return '<article class="kb-db-item' + (cups ? ' done' : '') + '"><div><h3>' + esc(b.name) + (b.name_kana && b.name_kana !== b.name ? '<small>' + esc(b.name_kana) + '</small>' : '') + '</h3>' +
+      (cups ? '<span class="kb-done-badge">' + tx('db.recorded', cups) + '</span>' : '') +
       '<p>' + esc(b.brewery) + '<span>' + esc(where) + '</span></p>' + (b.description ? '<p class="small">' + esc(b.description) + '</p>' : '') + '</div>' +
-      '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx('book.brand.record') + '</a>' : '') +
+      '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx(cups ? 'db.record.again' : 'book.brand.record') + '</a>' : '') +
       (b.url ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + '</div></article>';
   }
   // Brands of one prefecture on its page, filled in by app.js (searchPrefDb).

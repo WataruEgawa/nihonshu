@@ -430,3 +430,8 @@ input[type=checkbox] { accent-color: var(--seal); width: 18px; height: 18px; }
 .kb-pad { padding: 4px 14px 10px; }
 .kb-db-note { font: 13px var(--sans); color: var(--muted); margin: 0 0 12px; }
 .kb-picklist:empty { display: none; }
+/* Brands I have already recorded */
+.kb-db-item.done { border-color: #e6c07a66; background: linear-gradient(135deg, #e6c07a1f, var(--surface)); }
+.kb-pick.done { background: #e6c07a14; }
+.kb-done-badge { display: inline-block; margin: 2px 0 4px; padding: 2px 9px; border-radius: 999px; background: linear-gradient(135deg, #f1d595, #c99a4b); color: #1a1522; font: 600 11px var(--sans); font-style: normal; }
+.kb-pick .kb-done-badge { margin: 0 0 0 8px; vertical-align: 2px; }

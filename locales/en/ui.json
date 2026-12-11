@@ -176,5 +176,7 @@
   "record.db.head": "Nationwide brand database",
   "record.db.hint": "Type a brand or brewery to search the nationwide database as well.",
   "record.db.more": "{0} more. Type a little more to narrow it down.",
-  "pref.brands.all": "See all brands from this prefecture ({0})"
+  "pref.brands.all": "See all brands from this prefecture ({0})",
+  "db.recorded": "Recorded・{0}",
+  "db.record.again": "Record again"
 }
