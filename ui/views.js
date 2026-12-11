@@ -305,6 +305,7 @@
       '<button class="btn secondary" data-action="undo"' + (S.hasBackup() ? '' : ' disabled') + '>' + tx('settings.undo') + '</button>' +
       '<button class="btn secondary kb-danger" data-action="reset">' + tx('settings.reset') + '</button></div>' +
       (s.ageOk !== null ? '<div class="row kb-gap"><button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div>' : '') + '</section>' +
+      '<section class="panel"><h3>' + tx('settings.cloud') + '</h3><p class="small" data-cloud-status aria-live="polite">' + tx(root.KB_CLOUD && root.KB_CLOUD.enabled ? 'settings.cloud.checking' : 'settings.cloud.off') + '</p></section>' +
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
       '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +

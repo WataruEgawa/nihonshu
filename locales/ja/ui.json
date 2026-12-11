@@ -163,5 +163,10 @@
   "share.hint": "画像も投稿したいときは、保存してから添付してください。",
   "share.copied": "コピーしました",
   "share.saved": "画像を保存しました",
-  "settings.source.map": "地図の境界データ：Natural Earth（パブリックドメイン）"
+  "settings.source.map": "地図の境界データ：Natural Earth（パブリックドメイン）",
+  "settings.cloud": "クラウド（Supabase）",
+  "settings.cloud.checking": "接続を確認しています…",
+  "settings.cloud.ok": "接続しました。記録は今のところこの端末に保存されます。",
+  "settings.cloud.off": "未設定です。",
+  "settings.cloud.error": "接続できませんでした。通信環境を確認してください。"
 }

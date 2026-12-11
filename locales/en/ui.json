@@ -163,5 +163,10 @@
   "share.hint": "To post the picture too, save it and attach it to your post.",
   "share.copied": "Copied",
   "share.saved": "Image saved",
-  "settings.source.map": "Map boundaries: Natural Earth (public domain)"
+  "settings.source.map": "Map boundaries: Natural Earth (public domain)",
+  "settings.cloud": "Cloud (Supabase)",
+  "settings.cloud.checking": "Checking the connection…",
+  "settings.cloud.ok": "Connected. Notes are still saved on this device for now.",
+  "settings.cloud.off": "Not set up.",
+  "settings.cloud.error": "Could not connect. Check your network."
 }

@@ -20,11 +20,24 @@ data/               都道府県・地方・銘柄・章・キャラクターの
 locales/<lang>/     文言（ja が正本、en 翻訳）。catalog.js は生成物
 game/rules.js       保存形式・スタンプ・称号・案内役の反応（DOMなし、nodeでテスト）
 game/store.js       エンジンの状態管理・セーブ・バックアップ枠の配線、旧版データの引き継ぎ
+game/cloud.js       Supabase への接続（KB_CLOUD）。記録はまだ localStorage のまま
+vendor/             supabase-js のブラウザ版（vendor/README.md）
 ui/                 i18n、部品、各画面、ルーティングとイベント
 styles/base.css     旧版から引き継いだ見た目
 styles/app.css      スタンプラリー用の追加スタイル
 build.mjs           Vercelビルド（public/ へ出力、キャラクター画像の取り込み、sw.js生成）
 ```
+
+## Supabase
+
+接続先は Supabase プロジェクト「nihonshu」（`https://kpspqsbavpdiycegfyjw.supabase.co`、東京）。`build.mjs` が環境変数から `public/data/build-info.js` に URL と公開キーを書き込む。
+
+| 環境変数 | 値 |
+| --- | --- |
+| `SUPABASE_URL` | プロジェクトの URL |
+| `SUPABASE_PUBLISHABLE_KEY` | 公開キー（`sb_publishable_...`） |
+
+Vercel の nihonshu プロジェクトには Production・Preview・Development すべてに設定済み。ローカルでは `SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... npm run dev`。公開キーはブラウザに渡るので、テーブルには必ず RLS を設定する。secret キーや service_role キーはリポジトリにも環境変数にも入れない（ビルドが止まる）。接続状態は設定画面の「クラウド（Supabase）」で確認できる。
 
 ## 開発
 

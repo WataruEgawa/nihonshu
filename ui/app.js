@@ -58,6 +58,14 @@
     if (key !== lastKey && !keepScroll) { root.scrollTo(0, 0); if (route.name !== 'home') { const h = app.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
     else root.scrollTo(0, y);
     lastKey = key;
+    if (route.name === 'settings') showCloudStatus();
+  }
+
+  // Supabase connection status on the settings screen (game/cloud.js).
+  function showCloudStatus() {
+    const C = root.KB_CLOUD;
+    if (!C || !C.enabled) return;
+    C.check().then(state => { const el = app.querySelector('[data-cloud-status]'); if (el) el.textContent = t('settings.cloud.' + state); });
   }
 
   // Title screen once per browser session, inserted through the shared AI HEART view hook.
