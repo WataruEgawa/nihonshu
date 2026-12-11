@@ -140,5 +140,12 @@
   "common.yes": "はい",
   "common.no": "いいえ",
   "update.ready": "新しいバージョンがあります",
-  "update.reload": "更新する"
+  "update.reload": "更新する",
+  "title.start": "はじめる",
+  "title.continue": "つづきから",
+  "menu.map.sub": "47都道府県のスタンプ",
+  "menu.book.sub": "飲んだ記録をふり返る",
+  "menu.brands.sub": "全国の銘柄を知る",
+  "menu.learn.sub": "酒造りの八章",
+  "home.stats.lessons": "修了した章"
 }

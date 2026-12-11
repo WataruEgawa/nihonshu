@@ -44,6 +44,7 @@
     nav.innerHTML = TABS.map(([id, href, ic]) => '<a href="' + href + '" class="' + (active === id ? 'active' : '') + (id === 'record' ? ' kb-nav-record' : '') + '"' + (active === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + tx('nav.' + id) + '</span></a>').join('');
     nav.setAttribute('aria-label', t('app.title'));
     doc.body.classList.toggle('story-mode', route.name === 'lesson');
+    doc.body.classList.remove('kb-title-mode');
     doc.title = t('app.title') + '｜' + t('app.tagline');
   }
 
@@ -58,6 +59,16 @@
     else root.scrollTo(0, y);
     lastKey = key;
   }
+
+  // Title screen once per browser session, inserted through the shared AI HEART view hook.
+  const TITLE_KEY = 'kamoshi-title-seen';
+  const titleSeen = () => { try { return root.sessionStorage.getItem(TITLE_KEY) === '1'; } catch (_) { return true; } };
+  const markTitleSeen = () => { try { root.sessionStorage.setItem(TITLE_KEY, '1'); } catch (_) { } };
+  hooks.use('view', 'title-screen', (next, route) => {
+    if (route.name !== 'home' || titleSeen()) return next(route);
+    doc.body.classList.add('kb-title-mode');
+    return V.title();
+  });
 
   /* ---------- Feedback ---------- */
   function toast(msg) {
@@ -165,7 +176,9 @@
     export: exportData,
     undo: () => { toast(S.undo() ? t('settings.undo.done') : t('settings.undo.none')); render({ keepScroll: true }); },
     reset: () => { if (root.confirm(t('settings.reset.confirm'))) { S.reset(); toast(t('settings.reset.done')); render({ keepScroll: true }); } },
-    'close-modal': () => closeModal()
+    'close-modal': () => closeModal(),
+    start: () => { markTitleSeen(); render(); },
+    'start-to': () => markTitleSeen()
   };
 
   doc.addEventListener('click', e => {

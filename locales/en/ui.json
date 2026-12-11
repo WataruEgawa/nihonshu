@@ -140,5 +140,12 @@
   "common.yes": "Yes",
   "common.no": "No",
   "update.ready": "A new version is available",
-  "update.reload": "Update"
+  "update.reload": "Update",
+  "title.start": "Start",
+  "title.continue": "Continue",
+  "menu.map.sub": "Stamps for 47 prefectures",
+  "menu.book.sub": "Look back on your notes",
+  "menu.brands.sub": "Brands from across Japan",
+  "menu.learn.sub": "Eight brewing chapters",
+  "home.stats.lessons": "Chapters done"
 }

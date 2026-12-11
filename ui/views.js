@@ -32,41 +32,55 @@
       '<button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div></section>';
   }
 
+  /* ---------- Title (shown once per session through the view hook, see app.js) ---------- */
+  function title() {
+    const s = S.get(), stamped = R.stampedPrefs(s).size;
+    return '<section class="kb-title"><img class="kb-title-art" src="assets/title.jpg" alt=""><div class="kb-title-shade"></div>' +
+      '<div class="kb-title-body">' + logo('large') +
+      '<p class="kb-title-tag">' + tx('app.tagline') + '</p>' +
+      '<div class="kb-title-actions"><button class="btn primary kb-lg" data-action="start">' + tx(stamped || s.records.length ? 'title.continue' : 'title.start') + '</button>' +
+      '<div class="kb-title-sub"><a class="btn ghost" href="#/map" data-action="start-to">' + icon('map') + tx('nav.map') + '</a><a class="btn ghost" href="#/settings" data-action="start-to">' + icon('settings') + tx('nav.settings') + '</a></div></div>' +
+      (stamped ? '<p class="kb-title-progress">' + tx('home.progress', stamped) + '</p>' : '') +
+      '<p class="kb-title-version">' + esc(root.KB_VERSION || 'dev') + '</p></div></section>';
+  }
+  function logo(size = '') {
+    return '<div class="kb-logo ' + size + '"><span class="kb-logo-eyebrow">KAMOSHI BIYORI</span><b>' + tx('app.title') + '</b><span class="kb-logo-rule"></span><small>' + tx('app.reading') + '</small></div>';
+  }
+
   /* ---------- Home ---------- */
   function home() {
     const s = S.get(), stamped = R.stampedPrefs(s), badges = R.earnedBadges(s);
     const guide = CHARS[daySeed() % CHARS.length];
     const pct = stamped.size / 47 * 100;
-    let html = '<section class="hero kb-hero"><img class="key-art" src="assets/title.jpg" alt=""><div class="hero-copy">' +
-      '<div class="eyebrow">' + tx('app.eyebrow') + '</div><h1>' + tx('app.title') + '<small class="reading">' + tx('app.reading') + '</small></h1>' +
-      '<p>' + tx('app.tagline') + '</p>' +
-      '<div class="kb-hero-progress"><div class="meter"><i style="width:' + pct + '%"></i></div><span>' + tx('home.progress', stamped.size) + '</span></div>' +
-      '<div class="row"><a class="btn primary" href="#/record">' + icon('record') + ' ' + tx('home.cta.record') + '</a>' +
-      '<a class="btn secondary kb-on-dark" href="#/map">' + tx('home.cta.map') + '</a></div></div></section>';
+    let html = '<section class="kb-hero"><img class="kb-hero-art" src="assets/title.jpg" alt=""><div class="kb-hero-shade"></div><div class="kb-hero-body">' + logo() +
+      '<div class="kb-hero-progress"><div class="kb-ring" style="--p:' + pct.toFixed(1) + '"><b>' + stamped.size + '</b><small>/47</small></div><div><span>' + tx('home.stats.prefs') + '</span><div class="meter"><i style="width:' + pct + '%"></i></div></div></div>' +
+      '<div class="kb-hero-actions"><a class="btn primary kb-lg" href="#/record">' + icon('record') + tx('home.cta.record') + '</a></div></div></section>';
 
     if (s.ageOk === null) html += ageGate();
     else if (s.ageOk === false) html += minorNotice();
 
-    html += '<section class="kb-greet"><div class="kb-greet-art">' + charImg(guide, 'joy') + '</div><div class="kb-bubble"><b>' + tx('char.' + guide + '.name') + '</b><p>' + tx('greet.' + guide) + '</p></div></section>';
+    html += '<div class="kb-chips-row">' +
+      '<a href="#/book" class="kb-stat">' + icon('book') + '<span>' + tx('home.stats.records') + '</span><b>' + s.records.length + '</b></a>' +
+      '<a href="#/book/badges" class="kb-stat">' + icon('star') + '<span>' + tx('home.stats.badges') + '</span><b>' + badges.length + '<small>/' + R.badgeDefs.length + '</small></b></a>' +
+      '<a href="#/learn" class="kb-stat">' + icon('learn') + '<span>' + tx('home.stats.lessons') + '</span><b>' + s.lessons.length + '<small>/' + D.catalog.lessons.length + '</small></b></a></div>';
 
-    html += '<div class="kb-stats">' +
-      '<a href="#/map"><b>' + stamped.size + '</b><span>' + tx('home.stats.prefs') + '</span></a>' +
-      '<a href="#/book"><b>' + s.records.length + '</b><span>' + tx('home.stats.records') + '</span></a>' +
-      '<a href="#/book/badges"><b>' + badges.length + '</b><span>' + tx('home.stats.badges') + '</span></a></div>';
+    html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + guide + '.name') + '</span><p>' + tx('greet.' + guide) + '</p></div></section>';
+
+    const tiles = [['map', '#/map', 'nav.map', 'menu.map.sub', 'red'], ['book', '#/book', 'nav.book', 'menu.book.sub', 'indigo'], ['star', '#/book/brands', 'book.tab.brands', 'menu.brands.sub', 'teal'], ['learn', '#/learn', 'home.learn', 'menu.learn.sub', 'plum']];
+    html += '<nav class="kb-menu">' + tiles.map(([ic, href, title, sub, tone]) =>
+      '<a class="kb-tile-card tone-' + tone + '" href="' + href + '"><span class="kb-tile-icon">' + icon(ic) + '</span><b>' + tx(title) + '</b><small>' + (ic === 'learn' ? tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) : tx(sub)) + '</small></a>').join('') + '</nav>';
 
     html += heading(tx('home.recent'), 'RECENT');
     const recent = [], seen = new Set();
-    for (const r of sortedRecords(s)) { if (!seen.has(r.pref)) { seen.add(r.pref); recent.push(r); } if (recent.length >= 6) break; }
+    for (const r of sortedRecords(s)) { if (!seen.has(r.pref)) { seen.add(r.pref); recent.push(r); } if (recent.length >= 8) break; }
     html += recent.length ? '<div class="kb-seal-row">' + recent.map(r => '<a href="#/pref/' + r.pref + '">' + seal(r.pref) + '</a>').join('') + '</div>'
       : '<p class="small">' + tx('home.recent.empty') + '</p>';
 
     const next = R.suggestPref(s, daySeed());
-    if (next) html += '<a class="panel kb-next" href="#/pref/' + next + '"><h3>' + tx('home.next') + '</h3><p>' + tx('home.next.body', prefName(next), t('pref.' + next + '.desc')) + '</p></a>';
+    if (next) html += '<a class="panel kb-next" href="#/pref/' + next + '"><span class="kb-eyebrow">' + tx('home.next') + '</span><h3>' + esc(prefName(next)) + '</h3><p>' + tx('pref.' + next + '.desc') + '</p><span class="kb-arrow">›</span></a>';
 
-    html += heading(tx('home.learn'), 'LEARN') + '<a class="panel kb-learn-card" href="#/learn"><div class="meter"><i style="width:' + s.lessons.length / D.catalog.lessons.length * 100 + '%"></i></div><p>' + tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) + '</p></a>';
-
-    html += heading(tx('home.guides'), 'KURABITO') + '<div class="grid people">' + CHARS.map(c =>
-      '<div class="card person"><div class="art-frame">' + charImg(c) + '</div><div class="pad"><span class="tag">' + tx('char.' + c + '.role') + '</span><h3>' + tx('char.' + c + '.name') + '</h3><p>' + tx('char.' + c + '.profile') + '</p></div></div>').join('') + '</div>';
+    html += heading(tx('home.guides'), 'KURABITO') + '<div class="kb-cast">' + CHARS.map(c =>
+      '<div class="kb-cast-card"><div class="kb-cast-art">' + charImg(c) + '</div><div class="kb-cast-info"><span class="tag">' + tx('char.' + c + '.role') + '</span><h3>' + tx('char.' + c + '.name') + '</h3><p>' + tx('char.' + c + '.profile') + '</p></div></div>').join('') + '</div>';
     html += '<p class="note kb-drink">' + tx('drink.note') + '</p>';
     return html;
   }
@@ -94,7 +108,7 @@
     html += '<section class="kb-pref-head r-' + p.region + '"><div>' + (cups ? seal(id, 'big') : '<span class="kb-seal big empty"><span>' + esc(prefName(id)) + '</span></span>') + '</div>' +
       '<div><small>' + tx('region.' + p.region + '.name') + '・' + tx('region.' + p.region + '.tag') + '</small><h1>' + esc(prefName(id)) + '</h1>' +
       '<p>' + (cups ? tx('pref.stamped', cups) : tx('map.legend.todo')) + '</p></div></section>';
-    html += '<section class="kb-greet"><div class="kb-greet-art">' + charImg(guide) + '</div><div class="kb-bubble"><b>' + tx('pref.feature') + '</b><p>' + tx('pref.' + id + '.desc') + '</p></div></section>';
+    html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide) + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('pref.feature') + '</span><p>' + tx('pref.' + id + '.desc') + '</p></div></section>';
     if (S.get().ageOk === true) html += '<a class="btn primary kb-wide" href="#/record?pref=' + id + '">' + icon('record') + ' ' + tx('pref.record') + '</a>';
     html += heading(tx('pref.brands'), 'BRANDS') + (brands.length ? '<div class="grid kb-brands">' + brands.map(brandCard).join('') + '</div>' : '<p class="small">' + tx('pref.brands.empty') + '</p>');
     html += heading(tx('pref.mine'), 'NOTES') + (mine.length ? mine.map(recordCard).join('') : '<p class="small">' + tx('pref.mine.empty') + '</p>');
@@ -306,11 +320,11 @@
     return '<div class="kb-modal" role="dialog" aria-modal="true" aria-labelledby="stampTitle"><div class="kb-modal-card">' +
       '<div class="kb-stamp-anim">' + seal(record.pref, 'big press') + '</div>' +
       '<h2 id="stampTitle">' + (isNew ? tx('stamp.new') : tx('stamp.again', reaction.cups)) + '</h2><p class="kb-stamp-brand">' + esc(brandLabel(record)) + '</p>' +
-      '<div class="kb-greet compact"><div class="kb-greet-art">' + charImg(reaction.guide, 'joy') + '</div><div class="kb-bubble"><b>' + tx('char.' + reaction.guide + '.name') + '</b><p>' + esc(line) + '</p></div></div>' +
+      '<div class="kb-talk compact"><div class="kb-talk-art">' + charImg(reaction.guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + reaction.guide + '.name') + '</span><p>' + esc(line) + '</p></div></div>' +
       (badges.length ? '<div class="kb-new-badges"><h3>' + tx('stamp.badges') + '</h3>' + badges.map(id => { const x = badgeText(id); return '<div class="kb-badge on"><span class="kb-badge-mark">★</span><b>' + esc(x.name) + '</b><small>' + esc(x.desc) + '</small></div>'; }).join('') + '</div>' : '') +
       '<div class="row kb-modal-actions"><a class="btn secondary" href="#/pref/' + record.pref + '" data-action="close-modal">' + tx('stamp.map') + '</a><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +
       '</div></div>';
   }
 
-  root.KB_VIEWS = Object.freeze({ home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandStep, brandList, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
+  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandStep, brandList, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
 })(window);
