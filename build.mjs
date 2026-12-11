@@ -1,25 +1,101 @@
-import {mkdir,cp,copyFile,writeFile} from "node:fs/promises";
-import {readdir} from "node:fs/promises";
-const urls=["https://v3b.fal.media/files/b/0ab55c16/NEehdxos8JYoW76o29CEs_EA7A7269-4856-41EF-B64C-2B2C86FBC242.webp","https://v3b.fal.media/files/b/0ab55c17/VlabOkF28AlMQY2K9qztg_438802FC-A3BC-4A52-A471-353DC8FA087F.webp","https://v3b.fal.media/files/b/0ab55c18/dhIUdoJ5ZUE23wZ5Pp2qF_00CFE9D8-FEE1-44E2-884A-5DF0D3E1DAF2.webp","https://v3b.fal.media/files/b/0ab55c18/etLRY4pOMPqEeJJnYecpU_56115705-002A-490A-9603-0BEDA379AEC0.webp"], names=["title-wide","title-tall","home-wide","home-tall"];
-await mkdir("public",{recursive:true});
-for(const f of await readdir(".")){if(/^(index\.html|manifest\.webmanifest|sw\.js|icon\.svg|v\d+\.(js|css))$/.test(f))await copyFile(f,"public/"+f)}
-await cp("assets","public/assets",{recursive:true});
-for(let i=0;i<urls.length;i++){try{const r=await fetch(urls[i],{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer());if(b.length<10000||b.toString("ascii",0,4)!=="RIFF"||b.toString("ascii",8,12)!=="WEBP")throw Error("invalid WebP");await writeFile("public/assets/ui-"+names[i]+".webp",b);console.log(names[i],b.length)}catch(e){console.warn("Image fallback:",names[i],String(e))}}
+// Vercel build (vercel.json: buildCommand "node build.mjs", outputDirectory "public").
+// 1. Checks that the generated locale catalog is current.
+// 2. Copies the static app into public/.
+// 3. Imports the full character illustrations (hosted on fal.media) into public/assets/characters/.
+//    A failed download is not fatal: the app falls back to the local stand images.
+// 4. Writes public/data/build-info.js (version and imported art) and public/sw.js (offline cache list).
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { loadCatalogs, checkCatalogs, render as renderLocales } from './scripts/build-locales.mjs';
 
-const characterAssets={"genzo-joy":"https://v3b.fal.media/files/b/0ab55d10/Lh8YOYGslELohUmoVbFtU_a_clean_high_detail_anime_style_full_body_charact.png","genzo-sad":"https://v3b.fal.media/files/b/0ab55d13/3wfG-qmwg1Y4XeIeAK2Tn_a_detailed_high_quality_anime_style_character_ill.png","genzo-angry":"https://v3b.fal.media/files/b/0ab55d13/oMYZO_F33q2JU1HRVXW1D_full_body_character_illustration_on_a_transparent.png","genzo-neutral":"https://v3b.fal.media/files/b/0ab55d14/kNjpHRUCttSd-bRhw70r5_a_clean_high_detail_anime_style_full_body_illustr.png","genzo-laugh":"https://v3b.fal.media/files/b/0ab55d14/_mqF0cL4Js2X3HUEYUwfj_a_full_body_anime_style_illustration_character_cut.png","elena-think":"https://v3b.fal.media/files/b/0ab55d15/7mXXo8Q5wzbLqcEpMp-2z_a_crisp_detailed_anime_style_full_body_character.png","elena-welcome":"https://v3b.fal.media/files/b/0ab55d16/hYvWqwSeDYxAbkMv-2I0U_a_clean_anime_style_illustration_on_a_transparent.png","elena-shy":"https://v3b.fal.media/files/b/0ab55d16/5LgeCt_aLXEHrw0ijOoEa_a_full_body_high_detail_anime_style_illustration.png","elena-joy":"https://v3b.fal.media/files/b/0ab55d17/-7KZIpG39Dh8vVDt_XCfH_a_highly_detailed_anime_style_full_body_character.png","elena-neutral":"https://v3b.fal.media/files/b/0ab55d17/h7Keo6CEzcaGI2OKiizMg_a_clean_high_detail_anime_style_full_body_illustr.png","elena-laugh":"https://v3b.fal.media/files/b/0ab55d18/9qW5ldp5--cc1t_BFTfkQ_a_detailed_anime_style_full_body_character_illustr.png","elena-cheer":"https://v3b.fal.media/files/b/0ab55d18/4vcQl14FUrJ_hTG_aPKOx_a_high_quality_anime_style_full_body_character_ill.png","elena-surprise":"https://v3b.fal.media/files/b/0ab55d19/2lP-PjLKQy1fqpO-x1Kxz_a_high_detail_anime_style_illustration_on_a_transp.png","elena-wave":"https://v3b.fal.media/files/b/0ab55d1a/FKLqYTmqJ96bm-TLirMoG_a_clean_png_style_anime_illustration_on_a_transpar.png","elena-proud":"https://v3b.fal.media/files/b/0ab55d1a/pUIxPLJmYlBhkgwPwIryt_a_clean_high_detail_anime_style_full_body_charact.png","tsumugi-joy":"https://v3b.fal.media/files/b/0ab55d1f/rNd52iZw80n8j86R3jJNL_upload.png","tsumugi-angry":"https://v3b.fal.media/files/b/0ab55d1f/FN9oL99HzRJymjyDPF5GP_upload.png","tsumugi-sad":"https://v3b.fal.media/files/b/0ab55d20/_Nkd1Xlz4BpFpH4WH6gwn_upload.png","tsumugi-laugh":"https://v3b.fal.media/files/b/0ab55d20/_5qnrL53A_kz2bodcIYBU_upload.png","tsumugi-shy":"https://v3b.fal.media/files/b/0ab55d21/dbbKRLq7EcnzQnmte4DVK_upload.png","naoto-joy":"https://v3b.fal.media/files/b/0ab55d21/ojV5JFcjJLoNysomNnSG2_upload.png","naoto-angry":"https://v3b.fal.media/files/b/0ab55d22/cxUuKkkpd2y7iJbebeX0y_upload.png","naoto-sad":"https://v3b.fal.media/files/b/0ab55d23/iIbRCb935Qxjh2WTBq2UV_upload.png","naoto-laugh":"https://v3b.fal.media/files/b/0ab55d23/0zeKZ4OCkh4laTfVPHZ-j_upload.png","naoto-shy":"https://v3b.fal.media/files/b/0ab55d24/n6GYhWUqp4ZElr9gCUzGs_upload.png"};
-await mkdir("public/assets/characters",{recursive:true});
+const OUT = 'public';
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+const sha = (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7);
+const version = pkg.version + (sha ? '+' + sha : '');
 
-const extensions={};
-function inspectImage(b){if(b.toString("hex",0,8)==="89504e470d0a1a0a")return {ext:"png",width:b.readUInt32BE(16),height:b.readUInt32BE(20),alpha:b[25]===6||b[25]===4||b.includes(Buffer.from("tRNS"))};if(b.toString("ascii",0,4)==="RIFF"&&b.toString("ascii",8,12)==="WEBP"){let kind=b.toString("ascii",12,16);if(kind==="VP8L"){let v=b.readUInt32LE(21);return {ext:"webp",width:(v&16383)+1,height:((v>>>14)&16383)+1,alpha:!!(v&(1<<28))}}if(kind==="VP8X")return {ext:"webp",width:b.readUIntLE(24,3)+1,height:b.readUIntLE(27,3)+1,alpha:!!(b[20]&16)};}throw Error("Unsupported image signature "+b.toString("hex",0,16))}
-const queue=Object.entries(characterAssets);
-async function importCharacter(){while(queue.length){const [name,url]=queue.shift();let error;for(let attempt=0;attempt<2;attempt++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error("HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer()),m=inspectImage(b);if(b.length<10000||m.width<512||m.height<768||!m.alpha)throw Error("Invalid image: "+JSON.stringify(m));extensions[name]=m.ext;await writeFile("public/assets/characters/"+name+"."+m.ext,b);console.log("character",name,m.width+"x"+m.height,m.ext,"alpha",m.alpha,b.length);error=null;break}catch(e){error=e}}if(error)throw Error(name+": "+error)}}
-await Promise.all(Array.from({length:5},()=>importCharacter()));
-const {readFile}=await import("node:fs/promises");
-const script=await readFile("public/v10.js","utf8");await writeFile("public/v10.js",script.replace("const V10_EXT={};","const V10_EXT="+JSON.stringify(extensions)+";"));
-console.log("All "+Object.keys(extensions).length+" full-resolution transparent character illustrations imported");
+const { catalogs, problems } = await loadCatalogs();
+problems.push(...checkCatalogs(catalogs));
+if ((await readFile('locales/catalog.js', 'utf8')) !== renderLocales(catalogs)) problems.push('locales/catalog.js is out of date: run npm run locales');
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
-const spiritAssets={"yellow":"https://v3b.fal.media/files/b/0ab57548/M89jCv6_Xx5FW2Q85SIY4_a_clean_transparent_background_checkerboard_trans.png","white":"https://v3b.fal.media/files/b/0ab57549/zZ0ZkdoC1Pde2CEGS4buI_a_cute_chibi_koji_spirit_sake_koji_fairy_illus.png","gohyakumangoku":"https://v3b.fal.media/files/b/0ab5754a/5xxB1uqNbU4HriM96J70o_a_clean_high_detail_chibi_super_deformed_anime.png","yamadanishiki":"https://v3b.fal.media/files/b/0ab5754a/Bvp-e2wyPFhN9KSErbjf0_a_clean_standalone_png_style_illustration_no_bac.png","sheet":"https://v3b.fal.media/files/b/0ab5754b/w4fC9p8iTnmeZ_-QFpJpW_a_clean_transparent_png_style_chibi_illustration_s.png"};
-await mkdir("public/assets/spirits",{recursive:true});
-const spiritExt={};
-await Promise.all(Object.entries(spiritAssets).map(async ([id,url])=>{const r=await fetch(url,{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error(id+" HTTP "+r.status);const b=Buffer.from(await r.arrayBuffer()),m=inspectImage(b);if(!m.alpha||m.width<512||m.height<512)throw Error(id+" invalid spirit "+JSON.stringify(m));spiritExt[id]=m.ext;await writeFile("public/assets/spirits/"+id+"."+m.ext,b);console.log("spirit",id,m.width+"x"+m.height,m.ext,"alpha",m.alpha,b.length)}));
-const v12script=await readFile("public/v12.js","utf8");await writeFile("public/v12.js",v12script.replace("const V12_EXT={};","const V12_EXT="+JSON.stringify(spiritExt)+";"));
+await rm(OUT, { recursive: true, force: true });
+await mkdir(OUT, { recursive: true });
+for (const f of ['index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js']) await cp(f, path.join(OUT, f));
+for (const d of ['assets', 'engine', 'data', 'game', 'ui', 'styles']) await cp(d, path.join(OUT, d), { recursive: true, filter: s => !s.endsWith('.md') });
+await mkdir(path.join(OUT, 'locales'), { recursive: true });
+await cp('locales/catalog.js', path.join(OUT, 'locales/catalog.js'));
+
+const CHARACTERS = {
+  'genzo-joy': 'https://v3b.fal.media/files/b/0ab55d10/Lh8YOYGslELohUmoVbFtU_a_clean_high_detail_anime_style_full_body_charact.png',
+  'genzo-sad': 'https://v3b.fal.media/files/b/0ab55d13/3wfG-qmwg1Y4XeIeAK2Tn_a_detailed_high_quality_anime_style_character_ill.png',
+  'genzo-angry': 'https://v3b.fal.media/files/b/0ab55d13/oMYZO_F33q2JU1HRVXW1D_full_body_character_illustration_on_a_transparent.png',
+  'genzo-neutral': 'https://v3b.fal.media/files/b/0ab55d14/kNjpHRUCttSd-bRhw70r5_a_clean_high_detail_anime_style_full_body_illustr.png',
+  'genzo-laugh': 'https://v3b.fal.media/files/b/0ab55d14/_mqF0cL4Js2X3HUEYUwfj_a_full_body_anime_style_illustration_character_cut.png',
+  'elena-think': 'https://v3b.fal.media/files/b/0ab55d15/7mXXo8Q5wzbLqcEpMp-2z_a_crisp_detailed_anime_style_full_body_character.png',
+  'elena-welcome': 'https://v3b.fal.media/files/b/0ab55d16/hYvWqwSeDYxAbkMv-2I0U_a_clean_anime_style_illustration_on_a_transparent.png',
+  'elena-shy': 'https://v3b.fal.media/files/b/0ab55d16/5LgeCt_aLXEHrw0ijOoEa_a_full_body_high_detail_anime_style_illustration.png',
+  'elena-joy': 'https://v3b.fal.media/files/b/0ab55d17/-7KZIpG39Dh8vVDt_XCfH_a_highly_detailed_anime_style_full_body_character.png',
+  'elena-neutral': 'https://v3b.fal.media/files/b/0ab55d17/h7Keo6CEzcaGI2OKiizMg_a_clean_high_detail_anime_style_full_body_illustr.png',
+  'elena-laugh': 'https://v3b.fal.media/files/b/0ab55d18/9qW5ldp5--cc1t_BFTfkQ_a_detailed_anime_style_full_body_character_illustr.png',
+  'elena-cheer': 'https://v3b.fal.media/files/b/0ab55d18/4vcQl14FUrJ_hTG_aPKOx_a_high_quality_anime_style_full_body_character_ill.png',
+  'elena-surprise': 'https://v3b.fal.media/files/b/0ab55d19/2lP-PjLKQy1fqpO-x1Kxz_a_high_detail_anime_style_illustration_on_a_transp.png',
+  'elena-wave': 'https://v3b.fal.media/files/b/0ab55d1a/FKLqYTmqJ96bm-TLirMoG_a_clean_png_style_anime_illustration_on_a_transpar.png',
+  'elena-proud': 'https://v3b.fal.media/files/b/0ab55d1a/pUIxPLJmYlBhkgwPwIryt_a_clean_high_detail_anime_style_full_body_charact.png',
+  'tsumugi-joy': 'https://v3b.fal.media/files/b/0ab55d1f/rNd52iZw80n8j86R3jJNL_upload.png',
+  'tsumugi-angry': 'https://v3b.fal.media/files/b/0ab55d1f/FN9oL99HzRJymjyDPF5GP_upload.png',
+  'tsumugi-sad': 'https://v3b.fal.media/files/b/0ab55d20/_Nkd1Xlz4BpFpH4WH6gwn_upload.png',
+  'tsumugi-laugh': 'https://v3b.fal.media/files/b/0ab55d20/_5qnrL53A_kz2bodcIYBU_upload.png',
+  'tsumugi-shy': 'https://v3b.fal.media/files/b/0ab55d21/dbbKRLq7EcnzQnmte4DVK_upload.png',
+  'naoto-joy': 'https://v3b.fal.media/files/b/0ab55d21/ojV5JFcjJLoNysomNnSG2_upload.png',
+  'naoto-angry': 'https://v3b.fal.media/files/b/0ab55d22/cxUuKkkpd2y7iJbebeX0y_upload.png',
+  'naoto-sad': 'https://v3b.fal.media/files/b/0ab55d23/iIbRCb935Qxjh2WTBq2UV_upload.png',
+  'naoto-laugh': 'https://v3b.fal.media/files/b/0ab55d23/0zeKZ4OCkh4laTfVPHZ-j_upload.png',
+  'naoto-shy': 'https://v3b.fal.media/files/b/0ab55d24/n6GYhWUqp4ZElr9gCUzGs_upload.png'
+};
+
+function imageType(b) {
+  if (b.toString('hex', 0, 8) === '89504e470d0a1a0a') return 'png';
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+const art = {};
+await mkdir(path.join(OUT, 'assets/characters'), { recursive: true });
+const queue = Object.entries(CHARACTERS);
+await Promise.all(Array.from({ length: 5 }, async () => {
+  while (queue.length) {
+    const [key, url] = queue.shift();
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(45000) });
+      if (!res.ok) throw Error('HTTP ' + res.status);
+      const buf = Buffer.from(await res.arrayBuffer()), ext = imageType(buf);
+      if (!ext || buf.length < 10000) throw Error('not an image');
+      await writeFile(path.join(OUT, 'assets/characters', key + '.' + ext), buf);
+      art[key] = ext;
+    } catch (e) { console.warn('Character art fallback:', key, String(e)); }
+  }
+}));
+console.log(`Character art imported: ${Object.keys(art).length} / ${Object.keys(CHARACTERS).length}`);
+
+await writeFile(path.join(OUT, 'data/build-info.js'), '/* Generated by build.mjs. */\nwindow.KB_VERSION = ' + JSON.stringify(version) + ';\nwindow.KB_ASSETS = ' + JSON.stringify({ characters: art }) + ';\n');
+
+// Offline cache: the app shell plus small images. Large character art is cached as it is viewed.
+async function list(dir) {
+  const out = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...await list(p));
+    else out.push(p);
+  }
+  return out;
+}
+const files = [];
+for (const f of await list(OUT)) {
+  const rel = path.relative(OUT, f).split(path.sep).join('/');
+  if (rel === 'sw.js' || rel.startsWith('assets/characters/')) continue;
+  if ((await stat(f)).size > 400000) continue;
+  files.push('./' + rel);
+}
+files.push('./');
+const sw = (await readFile('sw.js', 'utf8')).replace("const VERSION = 'dev';", 'const VERSION = ' + JSON.stringify(version) + ';').replace('const PRECACHE = [];', 'const PRECACHE = ' + JSON.stringify(files) + ';');
+await writeFile(path.join(OUT, 'sw.js'), sw);
+console.log(`Built ${version}: ${files.length} files precached`);

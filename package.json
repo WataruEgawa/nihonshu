@@ -1,0 +1,16 @@
+{
+  "name": "kamoshi-biyori",
+  "version": "2.0.0",
+  "private": true,
+  "description": "醸し日和: 飲んだ日本酒を記録して47都道府県のスタンプを集める日本酒スタンプ帖",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.cjs",
+    "locales": "node scripts/build-locales.mjs",
+    "check": "node scripts/build-locales.mjs --check && node --test tests/*.test.cjs",
+    "dev": "node build.mjs && node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

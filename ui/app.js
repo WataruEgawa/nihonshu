@@ -1,0 +1,232 @@
+/* App shell: routing, navigation, event handling and the stamp flow. */
+(function (root) {
+  'use strict';
+  const doc = root.document;
+  const I = root.KB_I18N, { t } = I;
+  const { esc, tx, icon } = root.KB_UI;
+  const V = root.KB_VIEWS, R = root.KB_RULES, S = root.KB_STORE, D = root.KB_DATA;
+  const hooks = root.AI_HEART_HOOKS;
+  const react = R.createReactions(() => root.AI_HEART_EVENTS);
+  const app = doc.getElementById('app'), nav = doc.getElementById('nav'), header = doc.getElementById('top');
+
+  /* ---------- Routing ---------- */
+  function parse() {
+    const raw = (root.location.hash || '#/').slice(1);
+    const [path, qs] = raw.split('?');
+    const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+    const query = {};
+    new URLSearchParams(qs || '').forEach((v, k) => { query[k] = v; });
+    return { name: parts[0] || 'home', arg: parts[1] || '', query };
+  }
+  const TABS = [['home', '#/', 'home'], ['map', '#/map', 'map'], ['record', '#/record', 'record'], ['book', '#/book', 'book'], ['learn', '#/learn', 'learn']];
+  const tabOf = name => ({ pref: 'map', edit: 'book', lesson: 'learn' })[name] || name;
+
+  function baseView(route) {
+    switch (route.name) {
+      case 'home': return V.home();
+      case 'map': return V.map();
+      case 'pref': return V.pref(route.arg);
+      case 'record': return V.record(route.query, null);
+      case 'edit': return V.record({}, route.arg);
+      case 'book': return V.book(route.arg);
+      case 'learn': return V.learn();
+      case 'lesson': return V.lesson(Number(route.arg));
+      case 'settings': return V.settings();
+      default: return V.notFound();
+    }
+  }
+
+  function chrome(route) {
+    const stamped = R.stampedPrefs(S.get()).size;
+    header.innerHTML = '<a class="brand" href="#/"><div class="seal">醸</div><div><b>' + tx('app.title') + '</b><small>KAMOSHI BIYORI</small></div></a>' +
+      '<div class="kb-head-right"><span class="progress">' + stamped + ' / 47</span><a class="kb-head-btn" href="#/settings" aria-label="' + tx('nav.settings') + '">' + icon('settings') + '</a></div>';
+    const active = tabOf(route.name);
+    nav.innerHTML = TABS.map(([id, href, ic]) => '<a href="' + href + '" class="' + (active === id ? 'active' : '') + (id === 'record' ? ' kb-nav-record' : '') + '"' + (active === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + tx('nav.' + id) + '</span></a>').join('');
+    nav.setAttribute('aria-label', t('app.title'));
+    doc.body.classList.toggle('story-mode', route.name === 'lesson');
+    doc.title = t('app.title') + '｜' + t('app.tagline');
+  }
+
+  let lastKey = '';
+  function render({ keepScroll = false } = {}) {
+    const route = parse();
+    const key = route.name + '/' + route.arg + '?' + JSON.stringify(route.query);
+    const y = root.scrollY;
+    chrome(route);
+    app.innerHTML = hooks.invoke('view', baseView, route);
+    if (key !== lastKey && !keepScroll) { root.scrollTo(0, 0); if (route.name !== 'home') { const h = app.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
+    else root.scrollTo(0, y);
+    lastKey = key;
+  }
+
+  /* ---------- Feedback ---------- */
+  function toast(msg) {
+    const el = doc.createElement('div');
+    el.className = 'kb-toast'; el.setAttribute('role', 'status'); el.textContent = msg;
+    doc.body.appendChild(el);
+    setTimeout(() => el.classList.add('show'), 10);
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3200);
+  }
+  function showModal(html) {
+    closeModal();
+    const wrap = doc.createElement('div');
+    wrap.innerHTML = html;
+    const modal = wrap.firstElementChild;
+    doc.body.appendChild(modal);
+    doc.body.classList.add('kb-modal-open');
+    const btn = modal.querySelector('.btn.primary');
+    if (btn) btn.focus();
+  }
+  function closeModal() {
+    const m = doc.querySelector('.kb-modal');
+    if (m) m.remove();
+    doc.body.classList.remove('kb-modal-open');
+  }
+
+  /* ---------- Record form ---------- */
+  function syncField(el, live = false) {
+    const d = V.getDraft();
+    if (!d || !el.name) return;
+    if (el.type === 'radio' && !el.checked) return;
+    if (el.name.startsWith('taste.')) { d.taste[el.name.slice(6)] = Number(el.value); el.setAttribute('aria-valuetext', el.value); }
+    else if (el.name === 'rating') d.rating = Number(el.value);
+    else if (el.name in d) d[el.name] = el.value;
+    if (el.name === 'search' && live) { const box = doc.getElementById('brandResults'); if (box) box.innerHTML = V.brandResults(); }
+  }
+  function redrawBrandStep() {
+    const box = doc.getElementById('brandStep');
+    if (box) box.innerHTML = V.brandStep();
+    const first = box && box.querySelector('input,select,button');
+    if (first) first.focus();
+  }
+  function submitRecord(form) {
+    const d = V.getDraft(), err = doc.getElementById('formError');
+    for (const el of form.elements) if (el.name) syncField(el);
+    const input = { brand: d.brand, name: d.custom ? d.name : null, pref: d.brand ? null : d.pref, grade: d.grade, date: d.date, place: d.place, taste: d.taste, rating: d.rating, memo: d.memo };
+    const rec = (d.brand || (d.custom && d.name.trim() && d.pref)) ? R.makeRecord(input, d.editId || S.newId()) : null;
+    if (!rec) { err.textContent = t('record.error.brand'); err.hidden = false; err.scrollIntoView({ block: 'center' }); return; }
+    const before = S.snapshot();
+    if (d.editId) {
+      S.update(s => { s.records = s.records.map(r => (r.id === rec.id ? rec : r)); }, 'edit');
+      V.resetDraft();
+      toast(t('record.saved'));
+      root.location.hash = '#/book';
+      return;
+    }
+    S.update(s => { s.records.push(rec); }, 'record');
+    const after = S.get();
+    const badges = R.newBadges(before, after);
+    const reaction = react(before, after, rec);
+    S.update(s => { s.badgesSeen = [...new Set([...s.badgesSeen, ...badges])]; }, 'badges');
+    V.resetDraft();
+    // Show the stamp after moving to the prefecture page, so the navigation does not close it.
+    navigateThen('#/pref/' + rec.pref, () => showModal(hooks.invoke('stamp', r => V.stampModal(r), { reaction, badges, record: rec })));
+  }
+
+  /* ---------- Data ---------- */
+  function exportData() {
+    const blob = new Blob([S.exportText()], { type: 'application/json' });
+    const a = doc.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'kamoshi-biyori-' + new Date().toISOString().slice(0, 10) + '.json';
+    doc.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function importData(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const n = S.importText(String(reader.result));
+      toast(n === null ? t('settings.import.error') : t('settings.import.done', n));
+      render({ keepScroll: true });
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------- Events ---------- */
+  const actions = {
+    age: el => S.update(s => { s.ageOk = el.dataset.value === 'yes'; }, 'age'),
+    'age-reset': () => S.update(s => { s.ageOk = null; }, 'age'),
+    fav: el => S.update(s => { const id = el.dataset.id; s.favorites = s.favorites.includes(id) ? s.favorites.filter(x => x !== id) : [...s.favorites, id]; }, 'fav'),
+    'pick-brand': el => { const d = V.getDraft(); d.brand = el.dataset.id; d.custom = false; redrawBrandStep(); },
+    unpick: () => { const d = V.getDraft(); d.brand = null; redrawBrandStep(); },
+    custom: () => { const d = V.getDraft(); d.custom = true; d.brand = null; redrawBrandStep(); },
+    uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); },
+    'delete-record': el => {
+      if (!root.confirm(t('record.delete.confirm'))) return;
+      const id = el.dataset.id;
+      S.update(s => { s.records = s.records.filter(r => r.id !== id); }, 'delete');
+      V.resetDraft();
+      root.location.hash = '#/book';
+    },
+    'lesson-next': () => { V.lessonState.step++; V.lessonState.picked = -1; render({ keepScroll: true }); },
+    'lesson-prev': () => { V.lessonState.step = Math.max(0, V.lessonState.step - 1); V.lessonState.picked = -1; render({ keepScroll: true }); },
+    choice: el => { if (V.choose(el.dataset.id, el.dataset.turn)) render({ keepScroll: true }); },
+    lang: el => { if (I.set(el.dataset.id)) render({ keepScroll: true }); },
+    export: exportData,
+    undo: () => { toast(S.undo() ? t('settings.undo.done') : t('settings.undo.none')); render({ keepScroll: true }); },
+    reset: () => { if (root.confirm(t('settings.reset.confirm'))) { S.reset(); toast(t('settings.reset.done')); render({ keepScroll: true }); } },
+    'close-modal': () => closeModal()
+  };
+
+  doc.addEventListener('click', e => {
+    const el = e.target.closest('[data-action]');
+    if (!el || el.tagName === 'INPUT') return;
+    const fn = actions[el.dataset.action];
+    if (!fn) return;
+    if (el.tagName !== 'A') e.preventDefault();
+    fn(el);
+  });
+  doc.addEventListener('input', e => {
+    const el = e.target;
+    if (el.closest('#recordForm')) syncField(el, true);
+    if (el.dataset.filter) {
+      const f = V.bookFilter;
+      f[el.dataset.filter] = el.type === 'checkbox' ? el.checked : el.value;
+      const box = doc.getElementById('brandList');
+      if (box) box.innerHTML = V.brandList();
+    }
+  });
+  doc.addEventListener('change', e => {
+    const el = e.target;
+    if (el.closest('#recordForm')) syncField(el);
+    if (el.dataset.action === 'import' && el.files && el.files[0]) { importData(el.files[0]); el.value = ''; }
+  });
+  doc.addEventListener('submit', e => {
+    if (e.target.id === 'recordForm') { e.preventDefault(); submitRecord(e.target); }
+  });
+  doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  // Missing character art falls back to the stand image, then to a monogram.
+  doc.addEventListener('error', e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.char) return;
+    const fb = D.catalog.characters[img.dataset.char].fallback;
+    if (fb && !img.src.endsWith(fb)) { img.src = fb; return; }
+    const span = doc.createElement('span');
+    span.className = 'kb-monogram ' + img.className.replace('kb-char', '');
+    span.textContent = (img.alt || '?').slice(0, 1);
+    span.setAttribute('role', 'img'); span.setAttribute('aria-label', img.alt);
+    img.replaceWith(span);
+  }, true);
+
+  let afterNav = null;
+  function navigateThen(hash, fn) {
+    if (root.location.hash === hash) { render(); fn(); return; }
+    afterNav = fn;
+    root.location.hash = hash;
+  }
+  root.addEventListener('hashchange', () => {
+    closeModal();
+    render();
+    if (afterNav) { const fn = afterNav; afterNav = null; fn(); }
+  });
+
+  /* ---------- Boot ---------- */
+  S.boot();
+  S.subscribe(() => render({ keepScroll: true }));
+  render();
+  if (!S.storageOk()) toast('⚠ localStorage');
+  if ('serviceWorker' in root.navigator && (root.location.protocol === 'https:' || root.location.hostname === 'localhost')) {
+    root.addEventListener('load', () => root.navigator.serviceWorker.register('sw.js').catch(() => { }));
+  }
+  root.KB_APP = Object.freeze({ render, toast });
+})(window);

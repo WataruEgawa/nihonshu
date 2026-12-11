@@ -1,5 +1,5 @@
 {
-  "name": "醸し日和 — 米と麹が紡ぐ、蔵人たちの物語",
+  "name": "醸し日和 — 日本酒スタンプ帖",
   "short_name": "醸し日和",
   "lang": "ja",
   "start_url": "./",
@@ -15,5 +15,10 @@
       "purpose": "any"
     }
   ],
-  "description": "米と麹が紡ぐ、蔵人たちの物語。酒蔵で日本酒文化を学ぼう。"
+  "description": "飲んだ日本酒を記録して、47都道府県のスタンプを集める。酒造りも学べる日本酒スタンプ帖。",
+  "categories": [
+    "food",
+    "lifestyle",
+    "education"
+  ]
 }
