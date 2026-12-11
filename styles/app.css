@@ -425,3 +425,8 @@ input[type=checkbox] { accent-color: var(--seal); width: 18px; height: 18px; }
 .kb-center { justify-content: center; margin-top: 12px; }
 .kb-db-search input[type=search] { flex: 1 1 100%; }
 .kb-db-search select { flex: 1 1 auto; }
+.kb-picklist-db { margin-top: 10px; }
+.kb-picklist-head { margin: 0; padding: 10px 14px 6px; font: 600 12px var(--sans); color: var(--gold); letter-spacing: .06em; }
+.kb-pad { padding: 4px 14px 10px; }
+.kb-db-note { font: 13px var(--sans); color: var(--muted); margin: 0 0 12px; }
+.kb-picklist:empty { display: none; }

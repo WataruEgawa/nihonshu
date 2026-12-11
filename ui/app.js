@@ -141,7 +141,23 @@
     if (el.name.startsWith('taste.')) { d.taste[el.name.slice(6)] = Number(el.value); el.setAttribute('aria-valuetext', el.value); }
     else if (el.name === 'rating') d.rating = Number(el.value);
     else if (el.name in d) d[el.name] = el.value;
-    if (el.name === 'search' && live) { const box = doc.getElementById('brandResults'); if (box) box.innerHTML = V.brandResults(); }
+    if (el.name === 'search' && live) { const box = doc.getElementById('brandResults'); if (box) box.innerHTML = V.brandResults(); clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
+  }
+  // Brand search on the record form also looks in the shared database.
+  let brandDbTimer = null, brandDbSeq = 0;
+  function drawBrandDb() { const box = doc.getElementById('brandDbResults'); if (box) box.innerHTML = V.brandDbResults(); }
+  function searchBrandDb() {
+    const C = root.KB_CLOUD, d = V.getDraft(), st = V.brandDb;
+    if (!C || !C.enabled || !d) return;
+    const q = d.search.trim();
+    if (!q) { st.q = ''; st.rows = []; st.status = 'idle'; drawBrandDb(); return; }
+    if (q === st.q && st.status === 'done') { drawBrandDb(); return; }
+    const seq = ++brandDbSeq;
+    st.q = q; st.status = 'loading'; drawBrandDb();
+    C.searchBrands({ q, limit: 20 }).then(({ rows, count }) => {
+      if (seq !== brandDbSeq) return;
+      st.rows = rows; st.count = count; st.status = 'done'; drawBrandDb();
+    }, () => { if (seq !== brandDbSeq) return; st.status = 'error'; drawBrandDb(); });
   }
   function redrawBrandStep() {
     const box = doc.getElementById('brandStep');
@@ -198,9 +214,10 @@
     'age-reset': () => S.update(s => { s.ageOk = null; }, 'age'),
     fav: el => S.update(s => { const id = el.dataset.id; s.favorites = s.favorites.includes(id) ? s.favorites.filter(x => x !== id) : [...s.favorites, id]; }, 'fav'),
     'pick-brand': el => { const d = V.getDraft(); d.brand = el.dataset.id; d.custom = false; redrawBrandStep(); },
+    'pick-db': el => { const d = V.getDraft(); d.brand = null; d.custom = true; d.name = el.dataset.name; d.pref = el.dataset.pref; redrawBrandStep(); },
     unpick: () => { const d = V.getDraft(); d.brand = null; redrawBrandStep(); },
     custom: () => { const d = V.getDraft(); d.custom = true; d.brand = null; redrawBrandStep(); },
-    uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); },
+    uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); searchBrandDb(); },
     'delete-record': el => {
       if (!root.confirm(t('record.delete.confirm'))) return;
       const id = el.dataset.id;

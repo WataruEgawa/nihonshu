@@ -155,8 +155,20 @@
     const q = draft.search.trim().toLowerCase();
     let list = D.catalog.brands.filter(b => !q || [t('brand.' + b.id + '.name'), t('brand.' + b.id + '.brewery'), t('brand.' + b.id + '.place'), prefName(b.pref)].join(' ').toLowerCase().includes(q));
     if (draft.pref) list = [...list.filter(b => b.pref === draft.pref), ...list.filter(b => b.pref !== draft.pref)];
-    if (!list.length) return '<p class="small">' + tx('record.brand.none') + '</p>';
+    if (!list.length) return root.KB_CLOUD && root.KB_CLOUD.enabled ? '' : '<p class="small">' + tx('record.brand.none') + '</p>';
     return list.map(b => '<button type="button" class="kb-pick" data-action="pick-brand" data-id="' + b.id + '"><b>' + tx('brand.' + b.id + '.name') + '</b><span>' + tx('brand.' + b.id + '.brewery') + '・' + esc(prefName(b.pref)) + '</span></button>').join('');
+  }
+
+  // Matches from the shared Supabase database, filled in by app.js (searchBrandDb).
+  const brandDb = { q: '', rows: [], count: 0, status: 'idle' };
+  function brandDbResults() {
+    const head = '<p class="kb-picklist-head">' + tx('record.db.head') + '</p>';
+    if (!draft || !draft.search.trim()) return head + '<p class="small kb-pad">' + tx('record.db.hint') + '</p>';
+    if (brandDb.status === 'loading') return head + '<p class="small kb-pad">' + tx('db.loading') + '</p>';
+    if (brandDb.status === 'error') return head + '<p class="small kb-pad">' + tx('db.error') + '</p>';
+    if (!brandDb.rows.length) return head + '<p class="small kb-pad">' + tx('db.none') + '</p>';
+    return head + brandDb.rows.map(b => '<button type="button" class="kb-pick" data-action="pick-db" data-name="' + esc(b.name) + '" data-pref="' + esc(b.pref) + '"><b>' + esc(b.name) + '</b><span>' + esc(b.brewery) + '・' + esc(prefName(b.pref)) + (b.city ? '・' + esc(b.city) : '') + '</span></button>').join('') +
+      (brandDb.count > brandDb.rows.length ? '<p class="small kb-pad">' + tx('record.db.more', brandDb.count - brandDb.rows.length) + '</p>' : '');
   }
 
   function brandStep() {
@@ -172,6 +184,7 @@
     }
     return '<label class="kb-field"><span class="sr">' + tx('record.brand.search') + '</span><input name="search" type="search" value="' + esc(draft.search) + '" placeholder="' + tx('record.brand.search') + '" autocomplete="off"></label>' +
       '<div class="kb-picklist" id="brandResults">' + brandResults() + '</div>' +
+      (root.KB_CLOUD && root.KB_CLOUD.enabled ? '<div class="kb-picklist kb-picklist-db" id="brandDbResults" aria-live="polite">' + brandDbResults() + '</div>' : '') +
       '<button type="button" class="btn secondary kb-wide" data-action="custom">' + tx('record.brand.custom') + '</button>';
   }
 
@@ -219,6 +232,7 @@
       html += '<div class="search"><input type="search" data-filter="q" value="' + esc(bookFilter.q) + '" placeholder="' + tx('book.search') + '" aria-label="' + tx('book.search') + '">' +
         '<select data-filter="region" aria-label="' + tx('book.filter.all') + '"><option value="all">' + tx('book.filter.all') + '</option>' + D.places.regions.map(r => '<option value="' + r + '"' + (bookFilter.region === r ? ' selected' : '') + '>' + tx('region.' + r + '.name') + '</option>').join('') + '</select>' +
         '<label class="kb-check"><input type="checkbox" data-filter="fav"' + (bookFilter.fav ? ' checked' : '') + '> ' + tx('book.filter.fav') + '</label></div>';
+      if (root.KB_CLOUD && root.KB_CLOUD.enabled) html += '<p class="kb-db-note">' + tx('book.brands.note') + ' <a href="#/book/db">' + tx('book.brands.toDb') + '</a></p>';
       html += '<div id="brandList">' + brandList() + '</div>';
     } else if (tab === 'db') {
       html += '<p class="small">' + tx('db.help') + '</p>';
@@ -359,5 +373,5 @@
       '</div></div>';
   }
 
-  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandStep, brandList, dbList, dbState, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
+  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandDbResults, brandDb, brandStep, brandList, dbList, dbState, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
 })(window);
