@@ -60,6 +60,7 @@
     lastKey = key;
     if (route.name === 'settings') showCloudStatus();
     if (route.name === 'book' && route.arg === 'db') searchDb();
+    if (route.name === 'pref') searchPrefDb(route.arg);
   }
 
   /* ---------- Shared sake database ---------- */
@@ -70,6 +71,17 @@
     return area.startsWith('region:') ? R.prefsOf(area.slice(7)) : [area];
   }
   function drawDb() { const box = doc.getElementById('dbList'); if (box) box.innerHTML = V.dbList(); }
+  function searchPrefDb(pref) {
+    const C = root.KB_CLOUD, st = V.prefDb;
+    if (!C || !C.enabled) return;
+    const draw = () => { const box = doc.getElementById('prefDb'); if (box) box.innerHTML = V.prefDbList(); };
+    if (st.pref === pref && st.status === 'done') { draw(); return; }
+    st.pref = pref; st.rows = []; st.status = 'loading'; draw();
+    C.searchBrands({ prefs: [pref], limit: 12 }).then(({ rows, count }) => {
+      if (st.pref !== pref) return;
+      st.rows = rows; st.count = count; st.status = 'done'; draw();
+    }, () => { if (st.pref !== pref) return; st.status = 'error'; draw(); });
+  }
   function searchDb({ more = false, force = false } = {}) {
     const C = root.KB_CLOUD, st = V.dbState;
     if (!C || !C.enabled) return;
@@ -141,7 +153,7 @@
     if (el.name.startsWith('taste.')) { d.taste[el.name.slice(6)] = Number(el.value); el.setAttribute('aria-valuetext', el.value); }
     else if (el.name === 'rating') d.rating = Number(el.value);
     else if (el.name in d) d[el.name] = el.value;
-    if (el.name === 'search' && live) { const box = doc.getElementById('brandResults'); if (box) box.innerHTML = V.brandResults(); clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
+    if (el.name === 'search' && live) { clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
   }
   // Brand search on the record form also looks in the shared database.
   let brandDbTimer = null, brandDbSeq = 0;
@@ -212,7 +224,6 @@
   const actions = {
     age: el => S.update(s => { s.ageOk = el.dataset.value === 'yes'; }, 'age'),
     'age-reset': () => S.update(s => { s.ageOk = null; }, 'age'),
-    fav: el => S.update(s => { const id = el.dataset.id; s.favorites = s.favorites.includes(id) ? s.favorites.filter(x => x !== id) : [...s.favorites, id]; }, 'fav'),
     'pick-brand': el => { const d = V.getDraft(); d.brand = el.dataset.id; d.custom = false; redrawBrandStep(); },
     'pick-db': el => { const d = V.getDraft(); d.brand = null; d.custom = true; d.name = el.dataset.name; d.pref = el.dataset.pref; redrawBrandStep(); },
     unpick: () => { const d = V.getDraft(); d.brand = null; redrawBrandStep(); },
@@ -240,6 +251,7 @@
     },
     'start-to': () => markTitleSeen(),
     'db-more': () => searchDb({ more: true }),
+    'db-pref': el => { V.dbState.q = ''; V.dbState.area = el.dataset.id; },
     'db-retry': () => searchDb({ force: true })
   };
 
@@ -258,12 +270,6 @@
       V.dbState[el.dataset.db] = el.value;
       clearTimeout(dbTimer);
       dbTimer = setTimeout(searchDb, el.tagName === 'SELECT' ? 0 : 300);
-    }
-    if (el.dataset.filter) {
-      const f = V.bookFilter;
-      f[el.dataset.filter] = el.type === 'checkbox' ? el.checked : el.value;
-      const box = doc.getElementById('brandList');
-      if (box) box.innerHTML = V.brandList();
     }
   });
   doc.addEventListener('change', e => {

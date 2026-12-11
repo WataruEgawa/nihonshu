@@ -67,7 +67,7 @@
 
     html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + guide + '.name') + '</span><p>' + tx('greet.' + guide) + '</p></div></section>';
 
-    const tiles = [['map', '#/map', 'nav.map', 'menu.map.sub', 'red'], ['book', '#/book', 'nav.book', 'menu.book.sub', 'indigo'], ['star', '#/book/brands', 'book.tab.brands', 'menu.brands.sub', 'teal'], ['learn', '#/learn', 'home.learn', 'menu.learn.sub', 'plum']];
+    const tiles = [['map', '#/map', 'nav.map', 'menu.map.sub', 'red'], ['book', '#/book', 'nav.book', 'menu.book.sub', 'indigo'], ['star', '#/book/db', 'book.tab.db', 'menu.brands.sub', 'teal'], ['learn', '#/learn', 'home.learn', 'menu.learn.sub', 'plum']];
     html += '<nav class="kb-menu">' + tiles.map(([ic, href, title, sub, tone]) =>
       '<a class="kb-tile-card tone-' + tone + '" href="' + href + '"><span class="kb-tile-icon">' + icon(ic) + '</span><b>' + tx(title) + '</b><small>' + (ic === 'learn' ? tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) : tx(sub)) + '</small></a>').join('') + '</nav>';
 
@@ -104,7 +104,6 @@
     const p = D.places.prefectures.find(x => x.id === id);
     if (!p) return notFound();
     const s = S.get(), cups = R.cupsIn(s, id), guide = D.catalog.regionGuide[p.region];
-    const brands = D.catalog.brands.filter(b => b.pref === id);
     const mine = sortedRecords(s).filter(r => r.pref === id);
     let html = '<a class="kb-back" href="#/map">' + icon('back') + tx('nav.back') + '</a>';
     html += '<section class="kb-pref-head r-' + p.region + '"><div>' + (cups ? seal(id, 'big') : '<span class="kb-seal big empty"><span>' + esc(prefName(id)) + '</span></span>') + '</div>' +
@@ -112,23 +111,12 @@
       '<p>' + (cups ? tx('pref.stamped', cups) : tx('map.legend.todo')) + '</p></div></section>';
     html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide) + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('pref.feature') + '</span><p>' + tx('pref.' + id + '.desc') + '</p></div></section>';
     if (S.get().ageOk === true) html += '<a class="btn primary kb-wide" href="#/record?pref=' + id + '">' + icon('record') + ' ' + tx('pref.record') + '</a>';
-    html += heading(tx('pref.brands'), 'BRANDS') + (brands.length ? '<div class="grid kb-brands">' + brands.map(brandCard).join('') + '</div>' : '<p class="small">' + tx('pref.brands.empty') + '</p>');
+    if (root.KB_CLOUD && root.KB_CLOUD.enabled) html += heading(tx('pref.brands'), 'BRANDS') + '<div id="prefDb" aria-live="polite">' + prefDbList() + '</div>';
     html += heading(tx('pref.mine'), 'NOTES') + (mine.length ? mine.map(recordCard).join('') : '<p class="small">' + tx('pref.mine.empty') + '</p>');
     return html;
   }
 
   /* ---------- Brand & record cards ---------- */
-  function brandCard(b) {
-    const s = S.get(), fav = s.favorites.includes(b.id), cups = s.records.filter(r => r.brand === b.id).length;
-    const name = t('brand.' + b.id + '.name');
-    return '<article class="card kb-brand"><div class="bottle-art">' + root.KB_ART.bottle({ color: b.color, label: tx('brand.' + b.id + '.label'), caption: tx('book.tab.brands') }, 'b-' + b.id) +
-      (cups ? '<span class="kb-drunk">' + tx('book.brand.drunk') + '・' + tx('common.cups', cups) + '</span>' : '') + '</div><div class="pad">' +
-      '<button class="favorite ' + (fav ? 'on' : '') + '" data-action="fav" data-id="' + b.id + '" aria-pressed="' + fav + '" aria-label="' + esc((fav ? t('book.fav.remove') : t('book.fav.add')) + ' ' + name) + '">' + (fav ? '♥' : '♡') + '</button>' +
-      '<span class="tag">' + tx('brand.' + b.id + '.type') + '</span><h3>' + esc(name) + '</h3><p>' + tx('brand.' + b.id + '.brewery') + '・' + tx('brand.' + b.id + '.place') + '</p><p>' + tx('brand.' + b.id + '.desc') + '</p>' +
-      '<div class="row kb-card-actions">' + (s.ageOk === true ? '<a class="btn" href="#/record?brand=' + b.id + '">' + tx('book.brand.record') + '</a>' : '') +
-      '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a></div></div></article>';
-  }
-
   function recordCard(r) {
     return '<a class="card kb-record" href="#/edit/' + esc(r.id) + '"><div class="kb-record-bottle">' + bottleFor(r, 'r-' + r.id) + '</div><div class="pad">' +
       '<div class="kb-record-top"><span class="tag">' + esc(prefName(r.pref)) + '</span>' + (r.grade !== 'unknown' ? '<span class="tag">' + tx('grade.' + r.grade) + '</span>' : '') + (!r.brand ? '<span class="tag soft">' + tx('book.custom') + '</span>' : '') + '<time>' + esc(fmtDate(r.date)) + '</time></div>' +
@@ -150,14 +138,6 @@
     return { editId: r.id, brand: r.brand, custom: !r.brand, name: r.name || '', pref: r.pref, search: '', grade: r.grade, date: r.date, place: r.place || '', taste: { ...r.taste }, rating: r.rating, memo: r.memo || '' };
   }
   function getDraft() { return draft; }
-
-  function brandResults() {
-    const q = draft.search.trim().toLowerCase();
-    let list = D.catalog.brands.filter(b => !q || [t('brand.' + b.id + '.name'), t('brand.' + b.id + '.brewery'), t('brand.' + b.id + '.place'), prefName(b.pref)].join(' ').toLowerCase().includes(q));
-    if (draft.pref) list = [...list.filter(b => b.pref === draft.pref), ...list.filter(b => b.pref !== draft.pref)];
-    if (!list.length) return root.KB_CLOUD && root.KB_CLOUD.enabled ? '' : '<p class="small">' + tx('record.brand.none') + '</p>';
-    return list.map(b => '<button type="button" class="kb-pick" data-action="pick-brand" data-id="' + b.id + '"><b>' + tx('brand.' + b.id + '.name') + '</b><span>' + tx('brand.' + b.id + '.brewery') + '・' + esc(prefName(b.pref)) + '</span></button>').join('');
-  }
 
   // Matches from the shared Supabase database, filled in by app.js (searchBrandDb).
   const brandDb = { q: '', rows: [], count: 0, status: 'idle' };
@@ -183,7 +163,6 @@
         '<button type="button" class="kb-link" data-action="uncustom">' + tx('record.brand.change') + '</button>';
     }
     return '<label class="kb-field"><span class="sr">' + tx('record.brand.search') + '</span><input name="search" type="search" value="' + esc(draft.search) + '" placeholder="' + tx('record.brand.search') + '" autocomplete="off"></label>' +
-      '<div class="kb-picklist" id="brandResults">' + brandResults() + '</div>' +
       (root.KB_CLOUD && root.KB_CLOUD.enabled ? '<div class="kb-picklist kb-picklist-db" id="brandDbResults" aria-live="polite">' + brandDbResults() + '</div>' : '') +
       '<button type="button" class="btn secondary kb-wide" data-action="custom">' + tx('record.brand.custom') + '</button>';
   }
@@ -222,19 +201,12 @@
   }
 
   /* ---------- Book ---------- */
-  const bookFilter = { q: '', region: 'all', fav: false };
   function book(tab) {
     const s = S.get();
     let html = heading(tx('book.title'), t('book.sub'));
-    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + [['', 'records'], ['brands', 'brands'], ['db', 'db'], ['badges', 'badges']].map(([path, id]) =>
+    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + [['', 'records'], ['db', 'db'], ['badges', 'badges']].map(([path, id]) =>
       '<a href="#/book' + (path ? '/' + path : '') + '" class="' + ((tab || '') === path ? 'active' : '') + '">' + tx('book.tab.' + id) + '</a>').join('') + '</nav>';
-    if (tab === 'brands') {
-      html += '<div class="search"><input type="search" data-filter="q" value="' + esc(bookFilter.q) + '" placeholder="' + tx('book.search') + '" aria-label="' + tx('book.search') + '">' +
-        '<select data-filter="region" aria-label="' + tx('book.filter.all') + '"><option value="all">' + tx('book.filter.all') + '</option>' + D.places.regions.map(r => '<option value="' + r + '"' + (bookFilter.region === r ? ' selected' : '') + '>' + tx('region.' + r + '.name') + '</option>').join('') + '</select>' +
-        '<label class="kb-check"><input type="checkbox" data-filter="fav"' + (bookFilter.fav ? ' checked' : '') + '> ' + tx('book.filter.fav') + '</label></div>';
-      if (root.KB_CLOUD && root.KB_CLOUD.enabled) html += '<p class="kb-db-note">' + tx('book.brands.note') + ' <a href="#/book/db">' + tx('book.brands.toDb') + '</a></p>';
-      html += '<div id="brandList">' + brandList() + '</div>';
-    } else if (tab === 'db') {
+    if (tab === 'db') {
       html += '<p class="small">' + tx('db.help') + '</p>';
       html += '<div class="search kb-db-search"><input type="search" data-db="q" value="' + esc(dbState.q) + '" placeholder="' + tx('db.search') + '" aria-label="' + tx('db.search') + '" enterkeyhint="search">' +
         '<select data-db="area" aria-label="' + tx('db.area') + '"><option value="">' + tx('db.area.all') + '</option>' +
@@ -250,14 +222,6 @@
     }
     return html;
   }
-  function brandList() {
-    const s = S.get(), q = bookFilter.q.trim().toLowerCase();
-    const prefRegion = new Map(D.places.prefectures.map(p => [p.id, p.region]));
-    const rows = D.catalog.brands.filter(b => (bookFilter.region === 'all' || prefRegion.get(b.pref) === bookFilter.region) && (!bookFilter.fav || s.favorites.includes(b.id)) &&
-      (!q || ['name', 'brewery', 'place', 'type', 'desc'].map(k => t('brand.' + b.id + '.' + k)).join(' ').toLowerCase().includes(q)));
-    return '<p class="small">' + tx('book.count', rows.length) + '</p><div class="grid kb-brands">' + rows.map(brandCard).join('') + '</div>';
-  }
-
   /* ---------- Shared sake database (Supabase table sake_brands, searched by app.js) ---------- */
   const dbState = { q: '', area: '', rows: [], count: 0, status: 'idle', key: '' };
   function dbCard(b) {
@@ -267,6 +231,15 @@
       '<p>' + esc(b.brewery) + '<span>' + esc(where) + '</span></p>' + (b.description ? '<p class="small">' + esc(b.description) + '</p>' : '') + '</div>' +
       '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx('book.brand.record') + '</a>' : '') +
       (b.url ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + '</div></article>';
+  }
+  // Brands of one prefecture on its page, filled in by app.js (searchPrefDb).
+  const prefDb = { pref: '', rows: [], count: 0, status: 'idle' };
+  function prefDbList() {
+    if (prefDb.status === 'error') return '<p class="small">' + tx('db.error') + '</p>';
+    if (prefDb.status !== 'done') return '<p class="small">' + tx('db.loading') + '</p>';
+    if (!prefDb.rows.length) return '<p class="small">' + tx('pref.brands.empty') + '</p>';
+    return '<div class="kb-db-list">' + prefDb.rows.map(dbCard).join('') + '</div>' +
+      (prefDb.count > prefDb.rows.length ? '<div class="row kb-center"><a class="btn secondary" href="#/book/db" data-action="db-pref" data-id="' + esc(prefDb.pref) + '">' + tx('pref.brands.all', prefDb.count) + '</a></div>' : '');
   }
   function dbList() {
     const C = root.KB_CLOUD;
@@ -373,5 +346,5 @@
       '</div></div>';
   }
 
-  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandResults, brandDbResults, brandDb, brandStep, brandList, dbList, dbState, getDraft, resetDraft: () => { draft = null; }, bookFilter, lessonState, lessonLines, choose, badgeText });
+  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandDbResults, brandDb, brandStep, dbList, dbState, prefDbList, prefDb, getDraft, resetDraft: () => { draft = null; }, lessonState, lessonLines, choose, badgeText });
 })(window);
