@@ -8,7 +8,7 @@
   const D = root.KB_DATA, R = root.KB_RULES, S = root.KB_STORE;
   const hooks = root.AI_HEART_HOOKS;
 
-  const appUrl = () => root.location.origin + root.location.pathname.replace(/index\.html$/, '');
+  const appUrl = () => root.Capacitor?.isNativePlatform?.() ? 'https://nihonshu-xi.vercel.app/' : root.location.origin + root.location.pathname.replace(/index\.html$/, '');
   const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
   const SANS = '"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
 

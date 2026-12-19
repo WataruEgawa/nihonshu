@@ -77,7 +77,7 @@
     html += recent.length ? '<div class="kb-seal-row">' + recent.map(r => '<a href="#/pref/' + r.pref + '">' + seal(r.pref) + '</a>').join('') + '</div>'
       : '<p class="small">' + tx('home.recent.empty') + '</p>';
 
-    const next = R.suggestPref(s, daySeed());
+    const next = D.places.prefectures[daySeed() % D.places.prefectures.length].id;
     if (next) html += '<a class="panel kb-next" href="#/pref/' + next + '"><span class="kb-eyebrow">' + tx('home.next') + '</span><h3>' + esc(prefName(next)) + '</h3><p>' + tx('pref.' + next + '.desc') + '</p><span class="kb-arrow">›</span></a>';
 
     html += heading(tx('home.guides'), 'KURABITO') + '<div class="kb-cast">' + CHARS.map(c =>
@@ -330,6 +330,7 @@
       (s.ageOk !== null ? '<div class="row kb-gap"><button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div>' : '') + '</section>' +
       '<section class="panel"><h3>' + tx('settings.cloud') + '</h3><p class="small" data-cloud-status aria-live="polite">' + tx(root.KB_CLOUD && root.KB_CLOUD.enabled ? 'settings.cloud.checking' : 'settings.cloud.off') + '</p></section>' +
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
+      '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a></p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
       '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
       '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +
@@ -346,7 +347,7 @@
     const isNew = reaction.cups === 1;
     return '<div class="kb-modal" role="dialog" aria-modal="true" aria-labelledby="stampTitle"><div class="kb-modal-card">' +
       '<div class="kb-stamp-anim">' + seal(record.pref, 'big press') + '</div>' +
-      '<h2 id="stampTitle">' + (isNew ? tx('stamp.new') : tx('stamp.again', reaction.cups)) + '</h2><p class="kb-stamp-brand">' + esc(brandLabel(record)) + '</p>' +
+      '<h2 id="stampTitle">' + (isNew ? tx('stamp.new') : tx('record.saved')) + '</h2><p class="kb-stamp-brand">' + esc(brandLabel(record)) + '</p>' +
       '<div class="kb-talk compact"><div class="kb-talk-art">' + charImg(reaction.guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + reaction.guide + '.name') + '</span><p>' + esc(line) + '</p></div></div>' +
       (badges.length ? '<div class="kb-new-badges"><h3>' + tx('stamp.badges') + '</h3>' + badges.map(id => { const x = badgeText(id); return '<div class="kb-badge on"><span class="kb-badge-mark">★</span><b>' + esc(x.name) + '</b><small>' + esc(x.desc) + '</small></div>'; }).join('') + '</div>' : '') +
       '<div class="row kb-modal-actions"><button class="btn secondary" data-action="share" data-kind="stamp" data-id="' + esc(record.id) + '">' + icon('share') + tx('share.button') + '</button><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +

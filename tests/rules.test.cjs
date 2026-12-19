@@ -70,9 +70,11 @@ test('stamps, regions and titles', () => {
   assert.deepEqual(tohoku, { id: 'tohoku', done: 1, total: 6 });
   const all = withRecords(places.prefectures.map(p => rec({ pref: p.id })));
   const earned = R.earnedBadges(all);
-  for (const id of ['pref-5', 'pref-10', 'pref-24', 'pref-47', 'records-10', 'records-30']) assert.ok(earned.includes(id), id);
+  for (const id of ['pref-5', 'pref-10', 'pref-24', 'pref-47']) assert.ok(earned.includes(id), id);
   for (const r of places.regions) assert.ok(earned.includes('region-' + r), r);
   assert.deepEqual(R.newBadges(s, s), []);
+  const repeat = withRecords(Array.from({ length: 35 }, () => rec({ pref: 'akita' })));
+  assert.ok(!R.earnedBadges(repeat).some(id => id.startsWith('records-')), 'no quantity rewards');
 });
 
 test('guide reactions use the shared event registry priorities', () => {

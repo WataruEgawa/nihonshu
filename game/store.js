@@ -30,7 +30,9 @@
   function undo() {
     const rec = saves.readSlot(1);
     if (!rec) return false;
-    store.replace(rec.data, 'undo');
+    const restored = { ...rec.data, ageOk: store.get().ageOk };
+    if (restored.ageOk !== true && restored.records.length) return false;
+    store.replace(restored, 'undo');
     saves.deleteSlot(1);
     return true;
   }
@@ -47,7 +49,9 @@
     let parsed;
     try { parsed = JSON.parse(text); } catch (_) { return null; }
     const data = schema.read(parsed && parsed.data ? parsed.data : parsed);
-    if (!data) return null;
+    if (!data || (store.get().ageOk !== true && data.records.length)) return null;
+    // Imported backups must never substitute for the local age confirmation.
+    data.ageOk = store.get().ageOk;
     backup();
     store.replace(data, 'import');
     return data.records.length;

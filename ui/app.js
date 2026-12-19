@@ -13,7 +13,9 @@
   function parse() {
     const raw = (root.location.hash || '#/').slice(1);
     const [path, qs] = raw.split('?');
-    const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+    let parts;
+    try { parts = path.split('/').filter(Boolean).map(decodeURIComponent); }
+    catch (_) { return { name: 'notFound', arg: '', query: {} }; }
     const query = {};
     new URLSearchParams(qs || '').forEach((v, k) => { query[k] = v; });
     return { name: parts[0] || 'home', arg: parts[1] || '', query };
@@ -178,7 +180,10 @@
     if (first) first.focus();
   }
   function submitRecord(form) {
+    if (S.get().ageOk !== true) { render(); return; }
     const d = V.getDraft(), err = doc.getElementById('formError');
+    if (!d || !err) return;
+    if (!d.editId && S.get().records.length >= R.LIMITS.records) { err.textContent = t('record.error.limit', R.LIMITS.records); err.hidden = false; return; }
     for (const el of form.elements) if (el.name) syncField(el);
     const input = { brand: d.brand, name: d.custom ? d.name : null, pref: d.brand ? null : d.pref, grade: d.grade, date: d.date, place: d.place, taste: d.taste, rating: d.rating, memo: d.memo };
     const rec = (d.brand || (d.custom && d.name.trim() && d.pref)) ? R.makeRecord(input, d.editId || S.newId()) : null;
@@ -214,9 +219,10 @@
     const reader = new FileReader();
     reader.onload = () => {
       const n = S.importText(String(reader.result));
-      toast(n === null ? t('settings.import.error') : t('settings.import.done', n));
+      toast(n === null ? t('settings.import.error') : S.storageOk() ? t('settings.import.done', n) : t('settings.storage.error'));
       render({ keepScroll: true });
     };
+    reader.onerror = () => toast(t('settings.import.error'));
     reader.readAsText(file);
   }
 
@@ -308,10 +314,10 @@
 
   /* ---------- Boot ---------- */
   S.boot();
-  S.subscribe(() => render({ keepScroll: true }));
+  S.subscribe(() => { render({ keepScroll: true }); if (!S.storageOk()) toast(t('settings.storage.error')); });
   render();
-  if (!S.storageOk()) toast('⚠ localStorage');
-  if ('serviceWorker' in root.navigator && (root.location.protocol === 'https:' || root.location.hostname === 'localhost')) {
+  if (!S.storageOk()) toast(t('settings.storage.error'));
+  if (!root.Capacitor?.isNativePlatform?.() && 'serviceWorker' in root.navigator && (root.location.protocol === 'https:' || root.location.hostname === 'localhost')) {
     root.addEventListener('load', () => root.navigator.serviceWorker.register('sw.js').catch(() => { }));
   }
   root.KB_APP = Object.freeze({ render, toast });

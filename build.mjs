@@ -21,7 +21,7 @@ if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
-for (const f of ['index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js']) await cp(f, path.join(OUT, f));
+for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'icon.svg', 'sw.js']) await cp(f, path.join(OUT, f));
 for (const d of ['assets', 'engine', 'vendor', 'data', 'game', 'ui', 'styles']) await cp(d, path.join(OUT, d), { recursive: true, filter: s => !s.endsWith('.md') });
 await mkdir(path.join(OUT, 'locales'), { recursive: true });
 await cp('locales/catalog.js', path.join(OUT, 'locales/catalog.js'));

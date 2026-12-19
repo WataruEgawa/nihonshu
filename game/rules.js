@@ -96,8 +96,6 @@
     { id: 'pref-10', when: s => stampedPrefs(s).size >= 10 },
     { id: 'pref-24', when: s => stampedPrefs(s).size >= 24 },
     { id: 'pref-47', when: s => stampedPrefs(s).size >= 47 },
-    { id: 'records-10', when: s => s.records.length >= 10 },
-    { id: 'records-30', when: s => s.records.length >= 30 },
     { id: 'catalog-5', when: s => new Set(s.records.map(r => r.brand || 'name:' + (r.name || '').trim())).size >= 5 },
     { id: 'grades-4', when: s => new Set(s.records.map(r => r.grade).filter(g => g !== 'unknown')).size >= 4 },
     { id: 'lessons-all', when: s => s.lessons.length >= catalog.lessons.length },
