@@ -1,4 +1,4 @@
-# iOS review readiness / 審査準備
+# App Store & Google Play review readiness / 審査準備
 
 Apple's review guidance: https://developer.apple.com/jp/app-store/review/guidelines/
 Age ratings: https://developer.apple.com/jp/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions
@@ -17,3 +17,12 @@ Age ratings: https://developer.apple.com/jp/help/app-store-connect/reference/app
 - Audit artwork, brand marks, names, sources and licenses; no affiliation claims. Ensure any links are valid and app metadata/screenshots accurately depict the submitted native build.
 - App Review notes: explain the education/retrospective journal purpose, age gate, device-only records, offline lesson and journal, and database search network dependency. Provide access to all features and no pending placeholder screens.
 - App Store Connect account, signing, support contact, privacy disclosures, age rating, device testing and submission remain manual/owner verified. No approval guarantee.
+
+## Google Play specific release gates
+- Policy: https://support.google.com/googleplay/android-developer/answer/18977446
+- Tobacco and Alcohol: no irresponsible drinking, drinking competitions or portrayal/encouragement of consumption by minors. The app is for adults; do not select children as the target audience. Culture-only mode is available without drinking. Learning stamps and titles are independent of journal entries.
+- User data: https://support.google.com/googleplay/android-developer/answer/10144311 — use the deployed privacy URL in Play Console, complete Data safety accurately, and confirm the developer identity, actual privacy contact, third-party SDK and retention disclosures. No in-app account creation at present; local journal, learning and undo backup can be removed from Settings.
+- Content rating: https://support.google.com/googleplay/android-developer/answer/9898843 — answer the IARC questionnaire truthfully and update it if content changes.
+- Functionality: https://support.google.com/googleplay/android-developer/answer/9898783 — test offline, rotation, Android back navigation, file chooser, share, re-entry and persistence.
+- Native build: https://support.google.com/googleplay/android-developer/answer/11926878 — currently Android 16/API 36 or later for submission of ordinary phone apps; confirm current requirement before publishing. Prepare signed AAB, app identity, production listing and test on physical Android. No APK/AAB or store submission is included in this web-content PR.
+- If subscriptions are added later, use the applicable current App Store/Google Play payments rules, terms and restore/manage subscription flow. No subscriptions are implemented in this PR.

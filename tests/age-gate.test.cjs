@@ -46,3 +46,17 @@ test('journal import with records requires local confirmation', () => {
   assert.equal(store.importText(JSON.stringify(copy)), 1);
   assert.equal(store.get().records.length, 1);
 });
+
+test('permanent deletion removes all learned and recorded data including the undo backup', () => {
+  const store = setup();
+  store.update(s => { s.ageOk = true; R.addExploration(s, 'akita'); });
+  assert.equal(store.backup(), true);
+  store.reset();
+  assert.equal(store.hasBackup(), true);
+  assert.equal(store.purge(), true);
+  assert.equal(store.hasBackup(), false);
+  assert.equal(store.undo(), false);
+  assert.equal(store.get().explored.length, 0);
+  assert.equal(store.get().records.length, 0);
+  assert.equal(store.get().ageOk, true);
+});

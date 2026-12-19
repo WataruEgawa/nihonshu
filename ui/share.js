@@ -49,7 +49,7 @@
     ctx.fillStyle = '#f3e9d6'; ctx.font = '700 46px ' + SERIF;
     ctx.fillText(t('share.image.count', n), W / 2, 398);
     ctx.fillStyle = '#b8ab95'; ctx.font = '500 26px ' + SANS;
-    ctx.fillText(t('share.image.sub', state.records.length, R.earnedBadges(state).length), W / 2, 444);
+    ctx.fillText(t('share.image.sub', R.earnedBadges(state).length), W / 2, 444);
 
     // Map of Japan with real prefecture shapes
     const M = D.japanMap, top = 480, bottom = H - 120;
@@ -86,7 +86,7 @@
       const brand = record.brand ? t('brand.' + record.brand + '.name') : record.name;
       return { kind, text: t('share.text.stamp', t('pref.' + record.pref + '.name'), brand, R.stampedPrefs(s).size) + ' ' + tags, url: appUrl() };
     }
-    return { kind: 'map', text: t('share.text.map', R.stampedPrefs(s).size, s.records.length) + ' ' + tags, url: appUrl() };
+    return { kind: 'map', text: t('share.text.map', R.stampedPrefs(s).size) + ' ' + tags, url: appUrl() };
   }
 
   function download(blob, name) {

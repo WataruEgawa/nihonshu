@@ -43,7 +43,7 @@
     header.innerHTML = '<a class="brand" href="#/"><div class="seal">醸</div><div><b>' + tx('app.title') + '</b><small>KAMOSHI BIYORI</small></div></a>' +
       '<div class="kb-head-right"><span class="progress">' + stamped + ' / 47</span><a class="kb-head-btn" href="#/settings" aria-label="' + tx('nav.settings') + '">' + icon('settings') + '</a></div>';
     const active = tabOf(route.name);
-    nav.innerHTML = TABS.map(([id, href, ic]) => '<a href="' + href + '" class="' + (active === id ? 'active' : '') + (id === 'record' ? ' kb-nav-record' : '') + '"' + (active === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + tx('nav.' + id) + '</span></a>').join('');
+    nav.innerHTML = TABS.filter(([id]) => S.get().ageOk === true || !['record', 'book'].includes(id)).map(([id, href, ic]) => '<a href="' + href + '" class="' + (active === id ? 'active' : '') + (id === 'record' ? ' kb-nav-record' : '') + '"' + (active === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + tx('nav.' + id) + '</span></a>').join('');
     nav.setAttribute('aria-label', t('app.title'));
     doc.body.classList.toggle('story-mode', route.name === 'lesson');
     doc.body.classList.remove('kb-title-mode');
@@ -61,8 +61,8 @@
     else root.scrollTo(0, y);
     lastKey = key;
     if (route.name === 'settings') showCloudStatus();
-    if (route.name === 'book' && route.arg === 'db') searchDb();
-    if (route.name === 'pref') searchPrefDb(route.arg);
+    if (S.get().ageOk === true && route.name === 'book' && route.arg === 'db') searchDb();
+    if (S.get().ageOk === true && route.name === 'pref') searchPrefDb(route.arg);
   }
 
   /* ---------- Shared sake database ---------- */
@@ -188,22 +188,18 @@
     const input = { brand: d.brand, name: d.custom ? d.name : null, pref: d.brand ? null : d.pref, grade: d.grade, date: d.date, place: d.place, taste: d.taste, rating: d.rating, memo: d.memo };
     const rec = (d.brand || (d.custom && d.name.trim() && d.pref)) ? R.makeRecord(input, d.editId || S.newId()) : null;
     if (!rec) { err.textContent = t('record.error.brand'); err.hidden = false; err.scrollIntoView({ block: 'center' }); return; }
-    const before = S.snapshot();
+    if (d.date > form.querySelector('[name=date]').max) { err.textContent = t('record.error.date'); err.hidden = false; return; }
     if (d.editId) {
       S.update(s => { s.records = s.records.map(r => (r.id === rec.id ? rec : r)); }, 'edit');
       V.resetDraft();
-      toast(t('record.saved'));
+      toast(t(S.storageOk() ? 'record.saved' : 'settings.storage.error'));
       root.location.hash = '#/book';
       return;
     }
     S.update(s => { s.records.push(rec); }, 'record');
-    const after = S.get();
-    const badges = R.newBadges(before, after);
-    const reaction = react(before, after, rec);
-    S.update(s => { s.badgesSeen = [...new Set([...s.badgesSeen, ...badges])]; }, 'badges');
     V.resetDraft();
-    // Show the stamp after moving to the prefecture page, so the navigation does not close it.
-    navigateThen('#/pref/' + rec.pref, () => showModal(hooks.invoke('stamp', r => V.stampModal(r), { reaction, badges, record: rec })));
+    toast(t(S.storageOk() ? 'record.saved' : 'settings.storage.error'));
+    root.location.hash = '#/book';
   }
 
   /* ---------- Data ---------- */
@@ -228,6 +224,22 @@
 
   /* ---------- Events ---------- */
   const actions = {
+    explore: el => {
+      const id = el.dataset.id, before = S.snapshot();
+      if (!R.addExploration(before, id)) return;
+      // Calculate the achieved titles and save once; journal entries are not involved.
+      const previous = S.snapshot();
+      const badges = R.newBadges(previous, before);
+      S.update(s => { R.addExploration(s, id); s.badgesSeen = [...new Set([...s.badgesSeen, ...badges])]; }, 'explore');
+      if (S.storageOk()) showModal(hooks.invoke('stamp', r => V.stampModal(r), { reaction: react(previous, S.get(), id), badges }));
+    },
+    purge: () => {
+      if (root.confirm(t('settings.purge.confirm'))) {
+        const ok = S.purge();
+        V.resetDraft();
+        toast(t(ok ? 'settings.purge.done' : 'settings.storage.error'));
+      }
+    },
     age: el => S.update(s => { s.ageOk = el.dataset.value === 'yes'; }, 'age'),
     'age-reset': () => S.update(s => { s.ageOk = null; }, 'age'),
     'pick-brand': el => { const d = V.getDraft(); d.brand = el.dataset.id; d.custom = false; redrawBrandStep(); },
@@ -236,6 +248,7 @@
     custom: () => { const d = V.getDraft(); d.custom = true; d.brand = null; redrawBrandStep(); },
     uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); searchBrandDb(); },
     'delete-record': el => {
+      if (S.get().ageOk !== true) return;
       if (!root.confirm(t('record.delete.confirm'))) return;
       const id = el.dataset.id;
       S.update(s => { s.records = s.records.filter(r => r.id !== id); }, 'delete');
