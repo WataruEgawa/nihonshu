@@ -203,8 +203,13 @@
   }
 
   /* ---------- Data ---------- */
-  function exportData() {
+  async function exportData() {
     const blob = new Blob([S.exportText()], { type: 'application/json' });
+    if (root.KB_PLATFORM?.native) {
+      try { await root.KB_PLATFORM.shareFile({ filename: 'kamoshi-biyori-backup.json', blob, title: t('settings.export') }); }
+      catch (_) { toast(t('settings.export.error')); }
+      return;
+    }
     const a = doc.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'kamoshi-biyori-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -233,11 +238,12 @@
       S.update(s => { R.addExploration(s, id); s.badgesSeen = [...new Set([...s.badgesSeen, ...badges])]; }, 'explore');
       if (S.storageOk()) showModal(hooks.invoke('stamp', r => V.stampModal(r), { reaction: react(previous, S.get(), id), badges }));
     },
-    purge: () => {
+    purge: async () => {
       if (root.confirm(t('settings.purge.confirm'))) {
         const ok = S.purge();
         V.resetDraft();
-        toast(t(ok ? 'settings.purge.done' : 'settings.storage.error'));
+        const durable = await root.KB_PLATFORM?.flush();
+        toast(t(ok && durable !== false ? 'settings.purge.done' : 'settings.storage.error'));
       }
     },
     age: el => S.update(s => { s.ageOk = el.dataset.value === 'yes'; }, 'age'),
@@ -326,12 +332,34 @@
   });
 
   /* ---------- Boot ---------- */
-  S.boot();
-  S.subscribe(() => { render({ keepScroll: true }); if (!S.storageOk()) toast(t('settings.storage.error')); });
-  render();
-  if (!S.storageOk()) toast(t('settings.storage.error'));
-  if (!root.Capacitor?.isNativePlatform?.() && 'serviceWorker' in root.navigator && (root.location.protocol === 'https:' || root.location.hostname === 'localhost')) {
-    root.addEventListener('load', () => root.navigator.serviceWorker.register('sw.js').catch(() => { }));
+  async function boot() {
+    const P = root.KB_PLATFORM;
+    try { await P?.prepare(); } catch (_) {
+      app.innerHTML = '<p role="alert" class="empty">' + tx('settings.storage.error') + '</p>';
+      return; // Never overwrite an unreadable native save.
+    }
+    I.reload();
+    S.boot();
+    S.subscribe(() => {
+      render({ keepScroll: true });
+      if (!S.storageOk()) toast(t('settings.storage.error'));
+      P?.flush().then(ok => { if (!ok) toast(t('settings.storage.error')); });
+    });
+    render();
+    if (!S.storageOk()) toast(t('settings.storage.error'));
+    P?.onLifecycle({
+      background: () => P.flush(),
+      back: () => {
+        if (doc.querySelector('.kb-modal')) closeModal();
+        else if (parse().name !== 'home') root.location.hash = '#/';
+        else root.Capacitor?.Plugins?.App?.exitApp().catch(() => {});
+      }
+    });
+    if (!P?.native && 'serviceWorker' in root.navigator && (root.location.protocol === 'https:' || root.location.hostname === 'localhost')) {
+      const register = () => root.navigator.serviceWorker.register('sw.js').catch(() => {});
+      if (doc.readyState === 'complete') register(); else root.addEventListener('load', register, { once: true });
+    }
   }
   root.KB_APP = Object.freeze({ render, toast });
+  boot();
 })(window);

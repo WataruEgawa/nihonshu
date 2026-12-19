@@ -452,3 +452,8 @@ body:not(.kb-title-mode) .wrap {
   .search input:not([type=checkbox]), .search select, .kb-field input:not([type=range]), .kb-field select, .kb-field textarea, .kb-db-search input { font-size: 16px; }
   .kb-head-btn { min-width: 44px; min-height: 44px; }
 }
+
+/* Romanized prefecture names must fit inside the stamp on narrow screens. */
+.kb-seal { grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+.kb-seal:lang(en) span { font-size: calc(var(--size) * .15); max-width: 85%; overflow-wrap: anywhere; }
+.kb-pref-head > div { min-width: 0; }

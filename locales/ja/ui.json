@@ -188,5 +188,7 @@
   "record.error.date": "未来の日付は記録できません。",
   "settings.purge": "記録・学習・復元データを完全削除",
   "settings.purge.confirm": "記録、学習スタンプ、進捗と復元データを完全に削除しますか？ この操作は取り消せません。",
-  "settings.purge.done": "記録・学習・復元データを削除しました。"
+  "settings.purge.done": "記録・学習・復元データを削除しました。",
+  "settings.export.error": "書き出しを完了できませんでした。",
+  "share.native.error": "共有を完了できませんでした。"
 }
