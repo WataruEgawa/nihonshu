@@ -8,7 +8,7 @@
   const D = root.KB_DATA, R = root.KB_RULES, S = root.KB_STORE;
   const hooks = root.AI_HEART_HOOKS;
 
-  const appUrl = () => root.location.origin + root.location.pathname.replace(/index\.html$/, '');
+  const appUrl = () => root.Capacitor?.isNativePlatform?.() ? 'https://nihonshu-xi.vercel.app/' : root.location.origin + root.location.pathname.replace(/index\.html$/, '');
   const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
   const SANS = '"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
 
@@ -49,7 +49,7 @@
     ctx.fillStyle = '#f3e9d6'; ctx.font = '700 46px ' + SERIF;
     ctx.fillText(t('share.image.count', n), W / 2, 398);
     ctx.fillStyle = '#b8ab95'; ctx.font = '500 26px ' + SANS;
-    ctx.fillText(t('share.image.sub', state.records.length, R.earnedBadges(state).length), W / 2, 444);
+    ctx.fillText(t('share.image.sub', R.earnedBadges(state).length), W / 2, 444);
 
     // Map of Japan with real prefecture shapes
     const M = D.japanMap, top = 480, bottom = H - 120;
@@ -86,7 +86,7 @@
       const brand = record.brand ? t('brand.' + record.brand + '.name') : record.name;
       return { kind, text: t('share.text.stamp', t('pref.' + record.pref + '.name'), brand, R.stampedPrefs(s).size) + ' ' + tags, url: appUrl() };
     }
-    return { kind: 'map', text: t('share.text.map', R.stampedPrefs(s).size, s.records.length) + ' ' + tags, url: appUrl() };
+    return { kind: 'map', text: t('share.text.map', R.stampedPrefs(s).size) + ' ' + tags, url: appUrl() };
   }
 
   function download(blob, name) {

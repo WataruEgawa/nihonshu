@@ -54,30 +54,30 @@
     const pct = stamped.size / 47 * 100;
     let html = '<section class="kb-hero"><img class="kb-hero-art" src="assets/title.jpg" alt=""><div class="kb-hero-shade"></div><div class="kb-hero-body">' + logo() +
       '<div class="kb-hero-progress"><div class="kb-ring" style="--p:' + pct.toFixed(1) + '"><b>' + stamped.size + '</b><small>/47</small></div><div><span>' + tx('home.stats.prefs') + '</span><div class="meter"><i style="width:' + pct + '%"></i></div></div></div>' +
-      '<div class="kb-hero-actions"><a class="btn primary kb-lg" href="#/record">' + icon('record') + tx('home.cta.record') + '</a>' +
+      '<div class="kb-hero-actions"><a class="btn primary kb-lg" href="#/map">' + icon('map') + tx('home.cta.map') + '</a>' +
       (stamped.size ? '<button class="btn ghost kb-share-btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>' : '') + '</div></div></section>';
 
     if (s.ageOk === null) html += ageGate();
     else if (s.ageOk === false) html += minorNotice();
 
     html += '<div class="kb-chips-row">' +
-      '<a href="#/book" class="kb-stat">' + icon('book') + '<span>' + tx('home.stats.records') + '</span><b>' + s.records.length + '</b></a>' +
+      (s.ageOk === true ? '<a href="#/book" class="kb-stat">' + icon('book') + '<span>' + tx('home.stats.records') + '</span><b>' + s.records.length + '</b></a>' : '') +
       '<a href="#/book/badges" class="kb-stat">' + icon('star') + '<span>' + tx('home.stats.badges') + '</span><b>' + badges.length + '<small>/' + R.badgeDefs.length + '</small></b></a>' +
       '<a href="#/learn" class="kb-stat">' + icon('learn') + '<span>' + tx('home.stats.lessons') + '</span><b>' + s.lessons.length + '<small>/' + D.catalog.lessons.length + '</small></b></a></div>';
 
     html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + guide + '.name') + '</span><p>' + tx('greet.' + guide) + '</p></div></section>';
 
-    const tiles = [['map', '#/map', 'nav.map', 'menu.map.sub', 'red'], ['book', '#/book', 'nav.book', 'menu.book.sub', 'indigo'], ['star', '#/book/db', 'book.tab.db', 'menu.brands.sub', 'teal'], ['learn', '#/learn', 'home.learn', 'menu.learn.sub', 'plum']];
+    const tiles = [['map', '#/map', 'nav.map', 'menu.map.sub', 'red'], ['learn', '#/learn', 'home.learn', 'menu.learn.sub', 'plum']];
+    if (s.ageOk === true) tiles.push(['book', '#/book', 'nav.book', 'menu.book.sub', 'indigo'], ['star', '#/book/db', 'book.tab.db', 'menu.brands.sub', 'teal']);
     html += '<nav class="kb-menu">' + tiles.map(([ic, href, title, sub, tone]) =>
       '<a class="kb-tile-card tone-' + tone + '" href="' + href + '"><span class="kb-tile-icon">' + icon(ic) + '</span><b>' + tx(title) + '</b><small>' + (ic === 'learn' ? tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) : tx(sub)) + '</small></a>').join('') + '</nav>';
 
     html += heading(tx('home.recent'), 'RECENT');
-    const recent = [], seen = new Set();
-    for (const r of sortedRecords(s)) { if (!seen.has(r.pref)) { seen.add(r.pref); recent.push(r); } if (recent.length >= 8) break; }
-    html += recent.length ? '<div class="kb-seal-row">' + recent.map(r => '<a href="#/pref/' + r.pref + '">' + seal(r.pref) + '</a>').join('') + '</div>'
+    const recent = [...s.explored].reverse().slice(0, 8);
+    html += recent.length ? '<div class="kb-seal-row">' + recent.map(id => '<a href="#/pref/' + id + '">' + seal(id) + '</a>').join('') + '</div>'
       : '<p class="small">' + tx('home.recent.empty') + '</p>';
 
-    const next = R.suggestPref(s, daySeed());
+    const next = D.places.prefectures[daySeed() % D.places.prefectures.length].id;
     if (next) html += '<a class="panel kb-next" href="#/pref/' + next + '"><span class="kb-eyebrow">' + tx('home.next') + '</span><h3>' + esc(prefName(next)) + '</h3><p>' + tx('pref.' + next + '.desc') + '</p><span class="kb-arrow">›</span></a>';
 
     html += heading(tx('home.guides'), 'KURABITO') + '<div class="kb-cast">' + CHARS.map(c =>
@@ -103,16 +103,19 @@
   function pref(id) {
     const p = D.places.prefectures.find(x => x.id === id);
     if (!p) return notFound();
-    const s = S.get(), cups = R.cupsIn(s, id), guide = D.catalog.regionGuide[p.region];
+    const s = S.get(), studied = R.stampedPrefs(s).has(id), guide = D.catalog.regionGuide[p.region];
     const mine = sortedRecords(s).filter(r => r.pref === id);
     let html = '<a class="kb-back" href="#/map">' + icon('back') + tx('nav.back') + '</a>';
-    html += '<section class="kb-pref-head r-' + p.region + '"><div>' + (cups ? seal(id, 'big') : '<span class="kb-seal big empty"><span>' + esc(prefName(id)) + '</span></span>') + '</div>' +
+    html += '<section class="kb-pref-head r-' + p.region + '"><div>' + (studied ? seal(id, 'big') : '<span class="kb-seal big empty"><span>' + esc(prefName(id)) + '</span></span>') + '</div>' +
       '<div><small>' + tx('region.' + p.region + '.name') + '・' + tx('region.' + p.region + '.tag') + '</small><h1>' + esc(prefName(id)) + '</h1>' +
-      '<p>' + (cups ? tx('pref.stamped', cups) : tx('map.legend.todo')) + '</p></div></section>';
+      '<p>' + (studied ? tx('explore.done') : tx('map.legend.todo')) + '</p></div></section>';
     html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide) + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('pref.feature') + '</span><p>' + tx('pref.' + id + '.desc') + '</p></div></section>';
-    if (S.get().ageOk === true) html += '<a class="btn primary kb-wide" href="#/record?pref=' + id + '">' + icon('record') + ' ' + tx('pref.record') + '</a>';
-    if (root.KB_CLOUD && root.KB_CLOUD.enabled) html += heading(tx('pref.brands'), 'BRANDS') + '<div id="prefDb" aria-live="polite">' + prefDbList() + '</div>';
-    html += heading(tx('pref.mine'), 'NOTES') + (mine.length ? mine.map(recordCard).join('') : '<p class="small">' + tx('pref.mine.empty') + '</p>');
+    html += '<p class="small">' + tx('explore.help') + '</p><button class="btn primary kb-wide" data-action="explore" data-id="' + id + '"' + (studied ? ' disabled' : '') + '>' + tx(studied ? 'explore.done' : 'explore.complete') + '</button>';
+    if (s.ageOk === true) {
+      html += '<a class="btn secondary kb-wide" href="#/record?pref=' + id + '">' + icon('record') + ' ' + tx('pref.record') + '</a>';
+      if (root.KB_CLOUD && root.KB_CLOUD.enabled) html += heading(tx('pref.brands'), 'BRANDS') + '<div id="prefDb" aria-live="polite">' + prefDbList() + '</div>';
+      html += heading(tx('pref.mine'), 'NOTES') + (mine.length ? mine.map(recordCard).join('') : '<p class="small">' + tx('pref.mine.empty') + '</p>');
+    }
     return html;
   }
 
@@ -203,8 +206,10 @@
   /* ---------- Book ---------- */
   function book(tab) {
     const s = S.get();
+    if (s.ageOk !== true && tab !== 'badges') return heading(tx('book.title'), t('book.sub')) + (s.ageOk === null ? ageGate() : minorNotice());
     let html = heading(tx('book.title'), t('book.sub'));
-    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + [['', 'records'], ['db', 'db'], ['badges', 'badges']].map(([path, id]) =>
+    const tabs = s.ageOk === true ? [['', 'records'], ['db', 'db'], ['badges', 'badges']] : [['badges', 'badges']];
+    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + tabs.map(([path, id]) =>
       '<a href="#/book' + (path ? '/' + path : '') + '" class="' + ((tab || '') === path ? 'active' : '') + '">' + tx('book.tab.' + id) + '</a>').join('') + '</nav>';
     if (tab === 'db') {
       html += '<p class="small">' + tx('db.help') + '</p>';
@@ -326,10 +331,12 @@
       '<button class="btn" data-action="export">' + tx('settings.export') + '</button>' +
       '<label class="btn kb-file">' + tx('settings.import') + '<input type="file" accept="application/json,.json" data-action="import" hidden></label>' +
       '<button class="btn secondary" data-action="undo"' + (S.hasBackup() ? '' : ' disabled') + '>' + tx('settings.undo') + '</button>' +
-      '<button class="btn secondary kb-danger" data-action="reset">' + tx('settings.reset') + '</button></div>' +
+      '<button class="btn secondary kb-danger" data-action="reset">' + tx('settings.reset') + '</button>' +
+      '<button class="btn secondary kb-danger" data-action="purge">' + tx('settings.purge') + '</button></div>' +
       (s.ageOk !== null ? '<div class="row kb-gap"><button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div>' : '') + '</section>' +
       '<section class="panel"><h3>' + tx('settings.cloud') + '</h3><p class="small" data-cloud-status aria-live="polite">' + tx(root.KB_CLOUD && root.KB_CLOUD.enabled ? 'settings.cloud.checking' : 'settings.cloud.off') + '</p></section>' +
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
+      '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a></p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
       '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
       '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +
@@ -340,16 +347,15 @@
 
   /* ---------- Stamp result ---------- */
   function stampModal(result) {
-    const { reaction, badges, record } = result;
-    const name = prefName(record.pref), regionName = t('region.' + reaction.region + '.name');
-    const line = t('react.' + reaction.kind + '.' + reaction.guide, name, regionName, t('pref.' + record.pref + '.desc'), reaction.cups);
-    const isNew = reaction.cups === 1;
+    const { reaction, badges } = result;
+    const name = prefName(reaction.pref), regionName = t('region.' + reaction.region + '.name');
+    const line = t('react.' + reaction.kind + '.' + reaction.guide, name, regionName, t('pref.' + reaction.pref + '.desc'));
     return '<div class="kb-modal" role="dialog" aria-modal="true" aria-labelledby="stampTitle"><div class="kb-modal-card">' +
-      '<div class="kb-stamp-anim">' + seal(record.pref, 'big press') + '</div>' +
-      '<h2 id="stampTitle">' + (isNew ? tx('stamp.new') : tx('stamp.again', reaction.cups)) + '</h2><p class="kb-stamp-brand">' + esc(brandLabel(record)) + '</p>' +
+      '<div class="kb-stamp-anim">' + seal(reaction.pref, 'big press') + '</div>' +
+      '<h2 id="stampTitle">' + tx('stamp.new') + '</h2><p class="kb-stamp-brand">' + esc(name) + '</p>' +
       '<div class="kb-talk compact"><div class="kb-talk-art">' + charImg(reaction.guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + reaction.guide + '.name') + '</span><p>' + esc(line) + '</p></div></div>' +
       (badges.length ? '<div class="kb-new-badges"><h3>' + tx('stamp.badges') + '</h3>' + badges.map(id => { const x = badgeText(id); return '<div class="kb-badge on"><span class="kb-badge-mark">★</span><b>' + esc(x.name) + '</b><small>' + esc(x.desc) + '</small></div>'; }).join('') + '</div>' : '') +
-      '<div class="row kb-modal-actions"><button class="btn secondary" data-action="share" data-kind="stamp" data-id="' + esc(record.id) + '">' + icon('share') + tx('share.button') + '</button><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +
+      '<div class="row kb-modal-actions"><button class="btn secondary" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +
       '</div></div>';
   }
 

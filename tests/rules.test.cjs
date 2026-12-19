@@ -12,6 +12,7 @@ const taste = { aroma: 3, sweet: 2, umami: 4, acid: 3, finish: 5 };
 let n = 0;
 const rec = (over = {}) => R.makeRecord({ brand: null, name: 'テスト酒', pref: 'yamagata', grade: 'junmai', date: '2026-12-01', taste, rating: 4, memo: 'うまい', ...over }, 'id' + (++n));
 const withRecords = list => { const s = R.createState(new Date('2026-12-01T00:00:00Z')); s.records = list; return s; };
+const withExplored = ids => { const s = R.createState(); s.explored = [...ids]; return s; };
 
 test('47 prefectures with unique tiles inside the grid', () => {
   assert.equal(places.prefectures.length, 47);
@@ -58,51 +59,63 @@ test('pilot saves migrate lessons and favorites', () => {
   assert.ok(R.validState(s));
 });
 
-test('stamps, regions and titles', () => {
+test('culture stamps and titles do not require or reward drinking records', () => {
   const s = withRecords([rec({ pref: 'hokkaido' }), rec({ pref: 'hokkaido' }), rec({ pref: 'akita' })]);
-  assert.equal(R.stampedPrefs(s).size, 2);
+  assert.equal(R.stampedPrefs(s).size, 0);
   assert.equal(R.cupsIn(s, 'hokkaido'), 2);
+  assert.equal(R.earnedBadges(s).length, 0);
+  assert.equal(R.addExploration(s, 'hokkaido'), true);
+  assert.equal(R.addExploration(s, 'hokkaido'), false);
+  assert.equal(R.addExploration(s, 'atlantis'), false);
+  assert.equal(R.addExploration(s, 'akita'), true);
+  assert.ok(R.validState(s));
   const badges = R.earnedBadges(s);
   assert.ok(badges.includes('first-cup'));
   assert.ok(badges.includes('region-hokkaido'));
   assert.ok(!badges.includes('region-tohoku'));
-  const tohoku = R.regionProgress(s).find(r => r.id === 'tohoku');
-  assert.deepEqual(tohoku, { id: 'tohoku', done: 1, total: 6 });
-  const all = withRecords(places.prefectures.map(p => rec({ pref: p.id })));
-  const earned = R.earnedBadges(all);
-  for (const id of ['pref-5', 'pref-10', 'pref-24', 'pref-47', 'records-10', 'records-30']) assert.ok(earned.includes(id), id);
-  for (const r of places.regions) assert.ok(earned.includes('region-' + r), r);
+  assert.deepEqual(R.regionProgress(s).find(r => r.id === 'tohoku'), { id: 'tohoku', done: 1, total: 6 });
+  const all = withExplored(places.prefectures.map(p => p.id));
+  assert.equal(all.records.length, 0);
+  for (const id of ['pref-5', 'pref-10', 'pref-24', 'pref-47']) assert.ok(R.earnedBadges(all).includes(id), id);
+  for (const r of places.regions) assert.ok(R.earnedBadges(all).includes('region-' + r), r);
   assert.deepEqual(R.newBadges(s, s), []);
+  s.records = [];
+  assert.equal(R.stampedPrefs(s).size, 2, 'deleting journal entries does not delete learning stamps');
+  const repeat = withRecords(Array.from({ length: 35 }, () => rec({ pref: 'akita' })));
+  assert.equal(R.earnedBadges(repeat).length, 0);
 });
 
-test('guide reactions use the shared event registry priorities', () => {
-  const empty = withRecords([]);
-  const first = rec({ pref: 'hokkaido' });
-  const s1 = withRecords([first]);
-  assert.equal(R.reactions(empty, s1, first).kind, 'first', 'first cup wins over region complete');
-  const second = rec({ pref: 'akita' });
-  const s2 = withRecords([first, second]);
-  const r2 = R.reactions(s1, s2, second);
+test('v1 migration preserves existing records and previously earned stamps', () => {
+  const old = withRecords([rec({ pref: 'hokkaido' }), rec({ pref: 'hokkaido' }), rec({ pref: 'akita' })]);
+  old.version = 1; delete old.explored; old.ageOk = true;
+  const schema = createSaveSchema({ version: R.SAVE_VERSION, migrations: {1: R.migrateV1}, validate: R.validState });
+  const migrated = schema.read(old);
+  assert.equal(migrated.version, 2);
+  assert.deepEqual(migrated.records, old.records);
+  assert.deepEqual([...R.stampedPrefs(migrated)], ['hokkaido', 'akita']);
+  assert.equal(migrated.ageOk, true);
+  assert.equal(old.version, 1);
+});
+
+test('guide reactions use cultural exploration, not journal counts', () => {
+  const empty = withExplored([]);
+  const s1 = withExplored(['hokkaido']);
+  assert.equal(R.reactions(empty, s1, 'hokkaido').kind, 'first');
+  const s2 = withExplored(['hokkaido', 'akita']);
+  const r2 = R.reactions(s1, s2, 'akita');
   assert.equal(r2.kind, 'new');
   assert.equal(r2.guide, catalog.regionGuide.tohoku);
-  const third = rec({ pref: 'akita' });
-  const s3 = withRecords([first, second, third]);
-  const r3 = R.reactions(s2, s3, third);
-  assert.equal(r3.kind, 'repeat');
-  assert.equal(r3.cups, 2);
-  const shikoku = ['tokushima', 'kagawa', 'ehime'].map(p => rec({ pref: p }));
-  const before = withRecords([first, ...shikoku]);
-  const last = rec({ pref: 'kochi' });
-  assert.equal(R.reactions(before, withRecords([first, ...shikoku, last]), last).kind, 'region');
-  const most = places.prefectures.slice(1).map(p => rec({ pref: p.id }));
-  const lastOne = rec({ pref: 'hokkaido' });
-  assert.equal(R.reactions(withRecords([...most]), withRecords([...most, lastOne]), lastOne).kind, 'all');
+  assert.equal(R.reactions(s2, s2, 'akita').kind, 'repeat');
+  const before = withExplored(['hokkaido', 'tokushima', 'kagawa', 'ehime']);
+  assert.equal(R.reactions(before, withExplored([...before.explored, 'kochi']), 'kochi').kind, 'region');
+  const most = places.prefectures.slice(1).map(p => p.id);
+  assert.equal(R.reactions(withExplored(most), withExplored([...most, 'hokkaido']), 'hokkaido').kind, 'all');
 });
 
-test('suggestions skip stamped prefectures', () => {
-  const s = withRecords([rec({ pref: 'yamagata' })]);
+test('suggestions skip explored prefectures', () => {
+  const s = withExplored(['yamagata']);
   for (let seed = 0; seed < 30; seed++) assert.notEqual(R.suggestPref(s, seed), 'yamagata');
-  assert.equal(R.suggestPref(withRecords(places.prefectures.map(p => rec({ pref: p.id })))), null);
+  assert.equal(R.suggestPref(withExplored(places.prefectures.map(p => p.id))), null);
 });
 
 test('engine save manager round-trips a state and refuses future versions', () => {

@@ -5,7 +5,7 @@
   const KEYS = Object.freeze({ active: 'kamoshi-save', backup: 'kamoshi-backup-', legacyDone: 'kura-done-v1', legacyFav: 'kura-fav-v1' });
   const storage = () => root.localStorage;
 
-  const schema = root.AI_HEART_CREATE_SAVE_SCHEMA({ version: R.SAVE_VERSION, migrations: {}, validate: R.validState });
+  const schema = root.AI_HEART_CREATE_SAVE_SCHEMA({ version: R.SAVE_VERSION, migrations: { 1: R.migrateV1 }, validate: R.validState });
   const saves = root.AI_HEART_CREATE_SAVE_MANAGER({ storage, validate: R.validState, activeKey: KEYS.active, slotPrefix: KEYS.backup, slotCount: 1, schema });
   const store = root.AI_HEART_CREATE_STATE_STORE({ validate: R.validState, onListenerError: e => console.error(e) });
 
@@ -30,7 +30,9 @@
   function undo() {
     const rec = saves.readSlot(1);
     if (!rec) return false;
-    store.replace(rec.data, 'undo');
+    const restored = { ...rec.data, ageOk: store.get().ageOk };
+    if (restored.ageOk !== true && restored.records.length) return false;
+    store.replace(restored, 'undo');
     saves.deleteSlot(1);
     return true;
   }
@@ -40,6 +42,17 @@
     s.ageOk = store.get().ageOk;
     store.replace(s, 'reset');
   }
+  // Unlike reset (which is reversible), this also removes the recovery and legacy data.
+  function purge() {
+    try {
+      const local = storage();
+      for (const key of [KEYS.backup + '1', KEYS.legacyDone, KEYS.legacyFav, KEYS.active]) local.removeItem(key);
+    } catch (_) { return false; }
+    const s = R.createState();
+    s.ageOk = store.get().ageOk;
+    store.replace(s, 'purge');
+    return storageOk;
+  }
   function exportText() {
     return JSON.stringify({ app: 'kamoshi-biyori', exportedAt: new Date().toISOString(), data: store.snapshot() }, null, 2);
   }
@@ -47,7 +60,9 @@
     let parsed;
     try { parsed = JSON.parse(text); } catch (_) { return null; }
     const data = schema.read(parsed && parsed.data ? parsed.data : parsed);
-    if (!data) return null;
+    if (!data || (store.get().ageOk !== true && data.records.length)) return null;
+    // Imported backups must never substitute for the local age confirmation.
+    data.ageOk = store.get().ageOk;
     backup();
     store.replace(data, 'import');
     return data.records.length;
@@ -55,7 +70,7 @@
 
   root.KB_STORE = Object.freeze({
     boot, get: store.get, snapshot: store.snapshot, update: store.update, subscribe: store.subscribe,
-    newId, backup, undo, hasBackup: () => !!saves.readSlot(1), reset, exportText, importText,
+    newId, backup, undo, hasBackup: () => !!saves.readSlot(1), reset, purge, exportText, importText,
     storageOk: () => storageOk
   });
 })(window);
