@@ -188,5 +188,7 @@
   "record.error.date": "Please select today or a past date.",
   "settings.purge": "Permanently delete journal, learning and recovery data",
   "settings.purge.confirm": "Permanently delete journal entries, learning stamps, progress and recovery data? This cannot be undone.",
-  "settings.purge.done": "Journal, learning and recovery data deleted."
+  "settings.purge.done": "Journal, learning and recovery data deleted.",
+  "settings.export.error": "Export could not be completed.",
+  "share.native.error": "Sharing could not be completed."
 }

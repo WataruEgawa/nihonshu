@@ -65,3 +65,11 @@ npm run dev       # public/ をビルドして http://localhost:8080 で確認
 ## ストア向け準備
 - 学習スタンプは記録と独立しています。過去のスタンプは保存形式 v1 → v2 の移行で保持します。
 - [App Store / Google Play 審査チェックリスト](docs/ios-review.md)。
+
+## iOS・Android・Web 共通基盤 (2.5.0)
+
+- ゲーム、画面、日英ロケール、データ形式は共通。Web は従来通り Vercel/PWA。
+- `ios/`・`android/` は Capacitor 8 のネイティブプロジェクト。公開 URL を表示するだけのラッパーではなく、ビルド済みの同じ素材をアプリ内に同梱する。
+- `game/platform.js` が保存、ネイティブ共有、バックグラウンド保存・Android戻る操作、将来の課金方式を分離。記録は端末内に保存され、Webとネイティブ間は JSON ファイルの書き出し・読み込みで移せる。端末の年齢確認を移行データで上書きしない。
+- `game/account.js` と Supabase の `kamoshi_backups` / `kamoshi_entitlements` は将来の認証済みバックアップとサブスク利用権限の共通基盤。ログイン・同期・購入画面は**未公開**で、ゲストの記録は送信しない。
+- [ストア向けビルドと残作業](docs/platforms.md)

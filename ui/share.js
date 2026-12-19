@@ -132,6 +132,13 @@
 
   async function baseShare(p) {
     const blob = await mapImage(S.get());
+    if (root.KB_PLATFORM?.native) {
+      try {
+        if (!blob) throw Error('Image unavailable');
+        await root.KB_PLATFORM.shareFile({ filename: 'kamoshi-biyori-map.png', blob, text: p.text + '\n' + p.url, title: t('share.title') });
+        return 'shared';
+      } catch (_) { root.KB_APP.toast(t('share.native.error')); return 'cancelled'; }
+    }
     const file = blob && typeof File === 'function' ? new File([blob], 'kamoshi-biyori-map.png', { type: 'image/png' }) : null;
     const nav = root.navigator;
     if (nav.share) {

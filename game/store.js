@@ -3,7 +3,7 @@
   'use strict';
   const R = root.KB_RULES;
   const KEYS = Object.freeze({ active: 'kamoshi-save', backup: 'kamoshi-backup-', legacyDone: 'kura-done-v1', legacyFav: 'kura-fav-v1' });
-  const storage = () => root.localStorage;
+  const storage = () => root.KB_PLATFORM ? root.KB_PLATFORM.storage() : root.localStorage;
 
   const schema = root.AI_HEART_CREATE_SAVE_SCHEMA({ version: R.SAVE_VERSION, migrations: { 1: R.migrateV1 }, validate: R.validState });
   const saves = root.AI_HEART_CREATE_SAVE_MANAGER({ storage, validate: R.validState, activeKey: KEYS.active, slotPrefix: KEYS.backup, slotCount: 1, schema });

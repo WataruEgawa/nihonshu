@@ -1,3 +1,11 @@
 public/
 node_modules/
 .screens/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+supabase/.temp/
