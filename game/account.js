@@ -23,11 +23,17 @@
     const { version, records, explored, favorites, lessons, badgesSeen, createdAt } = data;
     return { version, records, explored, favorites, lessons, badgesSeen, createdAt, ageOk: null };
   }
+  function readPayload(payload) {
+    if (payload?.ageOk !== null) return null;
+    return store.readSave(payload);
+  }
   async function readBackup() {
     const { c, uid } = await context();
     const row = checked(await c.from(TABLE).select(fields).eq('user_id', uid).maybeSingle());
-    if (row && (!rules.validState(row.payload) || row.payload.ageOk !== null)) throw Error('Invalid backup');
-    return row;
+    if (!row) return null;
+    const payload = readPayload(row.payload);
+    if (!payload) throw Error('Invalid backup');
+    return { ...row, payload };
   }
   // Caller must explicitly confirm overwriting a known revision. Concurrent edits
   // fail rather than silently losing the newer backup. A null revision means create.
@@ -44,8 +50,8 @@
     return row;
   }
   function restoreBackup(row) {
-    if (!row || !rules.validState(row.payload) || row.payload.ageOk !== null) return null;
-    return store.importText(JSON.stringify({ app: 'kamoshi-biyori', data: row.payload }));
+    const data = readPayload(row?.payload);
+    return data ? store.importText(JSON.stringify({ app: 'kamoshi-biyori', data })) : null;
   }
   async function deleteBackup(expectedRevision) {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) throw Error('Invalid revision');

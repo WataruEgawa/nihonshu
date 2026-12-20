@@ -4,7 +4,6 @@
   const { t } = root.KB_I18N;
   const { esc, tx, charImg, icon, seal, stars, tasteBars, japanMap, brandLabel, bottleFor, heading } = root.KB_UI;
   const D = root.KB_DATA, R = root.KB_RULES, S = root.KB_STORE;
-  const CHARS = Object.keys(D.catalog.characters);
 
   const daySeed = () => Math.floor(Date.now() / 86400000);
   const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -47,7 +46,7 @@
         ? ['kura', '#/book/badges', tx('home.badges'), tx('book.count', R.earnedBadges(s).length)]
         : ['flask', '#/book', tx('book.title'), s.ageOk ? tx('journal.total', s.records.length) : tx('journal.hint')]
     ];
-    return '<section class="cover"><picture><source media="(max-width:620px)" srcset="assets/journey/morning.webp">' + art('dawn') + '</picture><div class="cover-copy">' +
+    return '<section class="cover"><div class="cover-copy">' +
       '<h1>' + tx('cover.line1') + '<br>' + tx('cover.line2') + '</h1>' +
       '<p>' + tx('cover.body') + '</p><a class="btn primary" href="#/map">' + icon('map') + tx('home.cta.map') + icon('arrow') + '</a></div></section>' +
       '<div class="shortcuts">' + shortcuts.map(([asset, href, title, text, bar]) =>
@@ -96,15 +95,36 @@
         chips(r.id, stamped) + '</section>').join('') + '</div></div>';
   }
 
+  function weekly(id) {
+    const age = S.get().ageOk;
+    if (age === false) return '';
+    if (age === null) return '<section class="panel weekly gate"><h2>' + tx('weekly.title') + '</h2>' +
+      '<p class="small">' + tx('weekly.age') + '</p><div class="row">' +
+      '<button class="btn" data-action="age" data-value="yes">' + tx('age.yes') + '</button>' +
+      '<button class="btn" data-action="age" data-value="no">' + tx('age.no') + '</button></div></section>';
+    const pick = R.weeklyPick(root.KB_BRANDS, id);
+    if (!pick) return '';
+    const feature = 'weekly.pick.' + id + '.' + pick.name;
+    const reason = root.KB_I18N.has(feature) ? feature : 'weekly.' + id + (pick.angle ? '.' + pick.angle : '');
+    return '<section class="panel weekly" data-next="' + pick.next + '">' +
+      '<div class="weekly-head"><h2>' + tx('weekly.title') + '</h2><small>' + tx('weekly.when') + '</small></div>' +
+      '<div class="weekly-body"><div class="weekly-art" title="' + tx('bottle.note') + '">' + bottleFor(pick) + '</div><div><h3>' + esc(pick.name) + '</h3>' +
+      (pick.name !== pick.kana ? '<small>' + esc(pick.kana) + '</small>' : '') +
+      '<p class="maker">' + esc(pick.brewery) + ' · ' + esc(pick.city || prefName(id)) + '</p><p>' + tx(reason, pick.city || prefName(id)) + '</p></div></div>' +
+      '<a class="btn primary" href="#/record?name=' + encodeURIComponent(pick.name) + '&pref=' + id + '">' +
+      icon('book') + tx('weekly.action') + icon('next') + '</a></section>';
+  }
+
   function pref(id) {
     const p = D.places.prefectures.find(x => x.id === id);
     if (!p) return notFound();
     const s = S.get(), stamped = R.stampedPrefs(s), studied = stamped.has(id);
     const mine = sortedRecords(s).filter(r => r.pref === id);
     let html = back('#/region/' + p.region, regionName(p.region)) +
-      '<section class="scenery">' + art(p.region) + '<div><small>' + regionName(p.region) + ' · ' + tx('region.' + p.region + '.tag') + '</small><h1>' + esc(prefName(id)) + '</h1></div></section>' +
+      '<section class="scenery pref-banner">' + art(p.region) + '<div><small>' + regionName(p.region) + ' · ' + tx('region.' + p.region + '.tag') + '</small><h1>' + esc(prefName(id)) + '</h1></div>' +
+      (studied ? seal(id, 'big') : '') + '</section>' + weekly(id) +
       '<section class="panel reading"><div><h3>' + tx('pref.feature') + '</h3><p>' + tx('pref.' + id + '.desc') + '</p></div>' +
-      seal(id, studied ? 'big' : 'big empty') + '</section>' +
+      '</section>' +
       (studied ? '<a class="btn kb-wide" href="#/stamps">' + icon('check') + tx('explore.done') + icon('next') + '</a>' :
         '<button class="btn primary kb-wide" data-action="explore" data-id="' + id + '">' + icon('stamp') + tx('explore.complete') + '</button>') +
       heading(tx('areas.others', t('region.' + p.region + '.name')), '') + chips(p.region, stamped);
@@ -121,7 +141,7 @@
 
   /* ---------- Brand & record cards ---------- */
   function recordCard(r) {
-    return '<a class="card kb-record" href="#/edit/' + encodeURIComponent(r.id) + '"><div class="kb-record-bottle">' + bottleFor(r, 'r-' + r.id) + '</div><div class="pad">' +
+    return '<a class="card kb-record" href="#/edit/' + encodeURIComponent(r.id) + '"><div class="kb-record-bottle">' + bottleFor(r) + '</div><div class="pad">' +
       '<div class="kb-record-top"><span class="tag">' + esc(prefName(r.pref)) + '</span>' + (r.grade !== 'unknown' ? '<span class="tag">' + tx('grade.' + r.grade) + '</span>' : '') + '<time>' + esc(fmtDate(r.date)) + '</time></div>' +
       '<h3>' + esc(brandLabel(r)) + '</h3>' + stars(r.rating, t('record.rating')) + tasteBars(r.taste) +
       (r.place ? '<p class="small">' + icon('pin') + ' ' + esc(r.place) + '</p>' : '') + (r.memo ? '<p class="kb-memo">' + esc(r.memo) + '</p>' : '') + '</div></a>';
@@ -135,10 +155,10 @@
     const taste = {};
     D.catalog.axes.forEach(a => { taste[a] = 3; });
     const name = !brand && typeof query.name === 'string' ? query.name.trim().slice(0, R.LIMITS.name) : '';
-    return { editId: null, brand, custom: !!name, name, pref, search: '', grade: 'unknown', date: todayISO(), place: '', taste, rating: 3, memo: '' };
+    return { editId: null, bottle: null, brand, custom: !!name, name, pref, search: '', grade: 'unknown', date: todayISO(), place: '', taste, rating: 3, memo: '' };
   }
   function draftFrom(r) {
-    return { editId: r.id, brand: r.brand, custom: !r.brand, name: r.name || '', pref: r.pref, search: '', grade: r.grade, date: r.date, place: r.place || '', taste: { ...r.taste }, rating: r.rating, memo: r.memo || '' };
+    return { editId: r.id, bottle: r.bottle, brand: r.brand, custom: !r.brand, name: r.name || '', pref: r.pref, search: '', grade: r.grade, date: r.date, place: r.place || '', taste: { ...r.taste }, rating: r.rating, memo: r.memo || '' };
   }
   function getDraft() { return draft; }
 
@@ -154,16 +174,23 @@
       (brandDb.count > brandDb.rows.length ? '<p class="small kb-pad">' + tx('record.db.more', brandDb.count - brandDb.rows.length) + '</p>' : '');
   }
 
+  function bottlePicker() {
+    return '<div class="bottle-picker"><div id="bottlePreview">' + bottleFor(draft) + '</div><div>' +
+      '<label class="kb-field"><span>' + tx('record.bottle') + '</span><select name="bottle"><option value="">' + tx('bottle.auto') + '</option>' +
+      D.catalog.bottles.map(id => '<option value="' + id + '"' + (id === draft.bottle ? ' selected' : '') + '>' + tx('bottle.' + id) + '</option>').join('') +
+      '</select></label><small>' + tx('bottle.note') + '</small></div></div>';
+  }
+
   function brandStep() {
     if (draft.brand) {
       return '<div class="kb-picked"><div><b>' + tx('brand.' + draft.brand + '.name') + '</b><span>' + tx('brand.' + draft.brand + '.brewery') + '・' + esc(prefName(D.catalog.brands.find(b => b.id === draft.brand).pref)) + '</span></div>' +
-        '<button type="button" class="btn secondary" data-action="unpick">' + tx('record.brand.change') + '</button></div>';
+        '<button type="button" class="btn secondary" data-action="unpick">' + tx('record.brand.change') + '</button></div>' + bottlePicker();
     }
     if (draft.custom) {
       return '<label class="kb-field"><span>' + tx('record.custom.name') + '</span><input name="name" maxlength="' + R.LIMITS.name + '" value="' + esc(draft.name) + '" placeholder="' + tx('record.custom.name.placeholder') + '" required></label>' +
         '<label class="kb-field"><span>' + tx('record.custom.pref') + '</span><select name="pref" required><option value="">' + tx('record.custom.pref.choose') + '</option>' +
         D.places.regions.map(rg => '<optgroup label="' + tx('region.' + rg + '.name') + '">' + R.prefsOf(rg).map(p => '<option value="' + p + '"' + (draft.pref === p ? ' selected' : '') + '>' + esc(prefName(p)) + '</option>').join('') + '</optgroup>').join('') + '</select></label>' +
-        '<button type="button" class="kb-link" data-action="uncustom">' + tx('record.brand.change') + '</button>';
+        '<button type="button" class="kb-link" data-action="uncustom">' + tx('record.brand.change') + '</button>' + bottlePicker();
     }
     return '<label class="kb-field"><span class="sr">' + tx('record.brand.search') + '</span><input name="search" type="search" value="' + esc(draft.search) + '" placeholder="' + tx('record.brand.search') + '" autocomplete="off"></label>' +
       (root.KB_CLOUD && root.KB_CLOUD.enabled ? '<div class="kb-picklist kb-picklist-db" id="brandDbResults" aria-live="polite">' + brandDbResults() + '</div>' : '') +
@@ -241,7 +268,7 @@
   function dbCard(b) {
     const ageOk = S.get().ageOk === true, cups = cupsOf(b);
     const where = [prefName(b.pref), b.city].filter(Boolean).join('・');
-    return '<article class="kb-db-item' + (cups ? ' done' : '') + '"><div><h3>' + esc(b.name) + (b.name_kana && b.name_kana !== b.name ? '<small>' + esc(b.name_kana) + '</small>' : '') + '</h3>' +
+    return '<article class="kb-db-item' + (cups ? ' done' : '') + '">' + bottleFor(b) + '<div><h3>' + esc(b.name) + (b.name_kana && b.name_kana !== b.name ? '<small>' + esc(b.name_kana) + '</small>' : '') + '</h3>' +
       (cups ? '<span class="kb-done-badge">' + tx('db.recorded', cups) + '</span>' : '') +
       '<p>' + esc(b.brewery) + '<span>' + esc(where) + '</span></p>' + (b.description ? '<p class="small">' + esc(b.description) + '</p>' : '') + '</div>' +
       '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx(cups ? 'db.record.again' : 'book.brand.record') + '</a>' : '') +
@@ -267,73 +294,15 @@
       (dbState.rows.length < dbState.count ? '<div class="row kb-center"><button class="btn secondary" data-action="db-more"' + (dbState.status === 'loading' ? ' disabled' : '') + '>' + tx('db.more') + '</button></div>' : '');
   }
 
-  /* ---------- Learn ---------- */
-  function learn() {
-    const s = S.get();
-    return heading(tx('learn.title'), t('learn.sub')) + '<div class="panel summary">' + art('vat') + '<div><h3>' +
-      tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) + '</h3>' + meter(s.lessons.length, D.catalog.lessons.length) +
-      '<p class="small">' + tx('learn.help') + '</p></div></div><div class="chapters">' + D.catalog.lessons.map((l, i) =>
-      '<a class="card chapter" href="#/lesson/' + i + '"><div class="thumb"><div class="art-frame">' + charImg(l.guide) + '</div></div><div class="copy"><span class="num">' + tx('learn.chapter', String(i + 1).padStart(2, '0')) + '</span><h3>' + tx('lesson.' + i + '.title') + '</h3><p>' + tx('lesson.' + i + '.sub') + '</p></div><div class="mark">' + (s.lessons.includes(i) ? tx('learn.done') : icon('next')) + '</div></a>').join('') + '</div>' +
-      heading(tx('home.guides'), 'KURABITO') + '<div class="cast">' + CHARS.map(c =>
-        '<article class="panel"><div class="thumb">' + charImg(c) + '</div><div><small>' + tx('char.' + c + '.role') + '</small><h3>' +
-        tx('char.' + c + '.name') + '</h3><p>' + tx('char.' + c + '.profile') + '</p></div></article>').join('') + '</div>';
-  }
-
-  // Story lines for a lesson: narration, explanation, the guide's comment, the cast's dialogue, then the quiz.
-  function lessonLines(i) {
-    const l = D.catalog.lessons[i];
-    return [[null, null, 'lesson.' + i + '.intro'], [null, null, 'lesson.' + i + '.body'], [l.guide, D.catalog.characters[l.guide].forms[0], 'lesson.' + i + '.speech'],
-      ...l.lines.map(([who, form], k) => [who, form, 'lesson.' + i + '.line.' + k])];
-  }
-  const lessonState = { i: -1, step: 0, picked: -1 };
-  const dialogue = root.AI_HEART_CREATE_DIALOGUE({ context: () => 'lesson-' + lessonState.i });
-  function answerLesson(i, a) {
-    lessonState.picked = a;
-    if (a === D.catalog.lessons[i].answer && !S.get().lessons.includes(i)) S.update(d => { d.lessons = [...d.lessons, i].sort((x, y) => x - y); }, 'lesson');
-  }
-  const choose = (id, turn) => dialogue.choose(id, Number(turn));
-  function lesson(i) {
-    if (!(i >= 0 && i < D.catalog.lessons.length)) return notFound();
-    if (lessonState.i !== i) Object.assign(lessonState, { i, step: 0, picked: -1 });
-    const lines = lessonLines(i), quiz = lessonState.step >= lines.length;
-    const line = lines[Math.min(lessonState.step, lines.length - 1)];
-    // Show the current speaker and the previous different speaker side by side.
-    let left = null, right = null;
-    for (let k = Math.min(lessonState.step, lines.length - 1); k >= 0 && (!left || !right); k--) {
-      const who = lines[k][0];
-      if (!who) continue;
-      if (!left) left = lines[k]; else if (who !== left[0] && !right) right = lines[k];
-    }
-    const speaking = quiz ? D.catalog.lessons[i].guide : line[0];
-    let html = '<div class="story-stage">' + root.KB_ART.kuraRoom() + '<div class="stage-shade"></div>';
-    if (left) html += charImg(left[0], left[1], 'sprite left' + (left[0] === speaking ? ' speaking' : ''));
-    if (right) html += charImg(right[0], right[1], 'sprite right' + (right[0] === speaking ? ' speaking' : ''));
-    html += '<div class="story-toolbar"><a class="btn" href="#/learn">' + tx('lesson.exit') + '</a><div class="story-title"><small>' + tx('learn.chapter', String(i + 1).padStart(2, '0')) + '</small><b>' + tx('lesson.' + i + '.title') + '</b></div><span class="kb-toolbar-space"></span></div>';
-    html += '<div class="story-box">';
-    if (!quiz) {
-      html += '<span class="speaker">' + (line[0] ? tx('char.' + line[0] + '.name') : tx('lesson.narrator')) + '</span><p class="story-text">' + tx(line[2]) + '</p>';
-      if (lessonState.step === 1) html += '<div class="diagram">' + [0, 1, 2].map(d => '<span>' + tx('lesson.' + i + '.d' + d) + '</span>').join('→') + '</div>';
-      html += '<div class="story-controls"><button class="btn secondary" data-action="lesson-prev"' + (lessonState.step ? '' : ' disabled') + '>' + tx('lesson.prev') + '</button>' +
-        '<div class="story-dots">' + lines.map((_, k) => '<i class="' + (k < lessonState.step ? 'seen' : k === lessonState.step ? 'current' : '') + '"></i>').join('') + '</div>' +
-        '<button class="btn primary" data-action="lesson-next">' + tx('lesson.next') + '</button></div>';
-    } else {
-      const l = D.catalog.lessons[i], picked = lessonState.picked;
-      // Choices go through the shared AI HEART dialogue registry, so stale buttons from an older render are ignored.
-      const snap = dialogue.present(l.guide, 'lesson.' + i + '.q', [0, 1, 2].map(a => ['lesson.' + i + '.a' + a, () => answerLesson(i, a), 'lesson-' + i + ':a' + a]));
-      html += '<span class="speaker">' + tx('lesson.quiz') + '</span><h3>' + tx('lesson.' + i + '.q') + '</h3><div class="answers">' + snap.choices.map(c =>
-        '<button class="answer' + (picked === c.index ? (c.index === l.answer ? ' correct' : ' wrong') : '') + '" data-action="choice" data-id="' + esc(c.id) + '" data-turn="' + snap.turn + '"' + (picked === l.answer ? ' disabled' : '') + '>' + tx(c.label) + '</button>').join('') + '</div>';
-      if (picked >= 0) html += '<p class="feedback">' + (picked === l.answer ? tx('lesson.correct') + ' ' + tx('lesson.' + i + '.explain') : tx('lesson.wrong')) + '</p>';
-      html += '<div class="story-controls"><button class="btn secondary" data-action="lesson-prev">' + tx('lesson.prev') + '</button>' +
-        (picked === l.answer ? '<a class="btn primary" href="' + (i + 1 < D.catalog.lessons.length ? '#/lesson/' + (i + 1) : '#/learn') + '">' + tx('lesson.finish') + '</a>' : '') + '</div>';
-    }
-    html += '</div></div><p class="story-source"><a href="https://japansake.or.jp/sake/about-sake/sake-brewing-processes/" target="_blank" rel="noopener">' + tx('lesson.source') + '</a></p>';
-    return html;
-  }
+  const { learn, lesson, lessonState, choose } = root.KB_STUDY;
 
   /* ---------- Settings ---------- */
   function settings() {
     const s = S.get(), I = root.KB_I18N;
     return heading(tx('settings.title'), t('settings.sub')) +
+      '<section class="panel"><h3>' + tx('settings.theme') + '</h3><div class="row theme-picker">' +
+      root.KB_THEME.modes.map(id => '<button class="btn" data-action="theme" data-id="' + id + '" aria-pressed="' + (id === root.KB_THEME.mode) + '">' +
+        icon(id) + tx('theme.' + id) + '</button>').join('') + '</div></section>' +
       '<section class="panel"><h3>' + tx('settings.language') + '</h3><div class="row">' + I.langs.map(l => '<button class="btn' + (I.lang === l ? ' primary' : '') + '" data-action="lang" data-id="' + l + '" aria-pressed="' + (I.lang === l) + '">' + esc(I.name(l)) + '</button>').join('') + '</div></section>' +
       '<section class="panel"><h3>' + tx('settings.data') + '</h3><p class="small">' + tx('settings.data.help') + '</p><div class="row">' +
       '<button class="btn" data-action="export">' + tx('settings.export') + '</button>' +
@@ -346,7 +315,7 @@
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
       '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a> <a class="btn secondary" href="support.html">' + tx('settings.support') + '</a></p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
-      '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
+      '<li><a href="https://www.nta.go.jp/taxes/sake/hyoji/seishu/kokuji891122/03.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
       '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +
       '<p class="note">' + tx('settings.version', root.KB_VERSION || 'dev') + '</p></section>';
   }
@@ -369,5 +338,5 @@
       '</div></div>';
   }
 
-  root.KB_VIEWS = Object.freeze({ home, region, stamps, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandDbResults, brandDb, brandStep, dbList, dbState, prefDbList, prefDb, getDraft, resetDraft: () => { draft = null; }, lessonState, lessonLines, choose, badgeText });
+  root.KB_VIEWS = Object.freeze({ home, region, stamps, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandDbResults, brandDb, brandStep, dbList, dbState, prefDbList, prefDb, getDraft, resetDraft: () => { draft = null; }, lessonState, choose, badgeText });
 })(window);

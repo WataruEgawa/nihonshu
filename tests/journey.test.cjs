@@ -42,7 +42,7 @@ test('unavailable remote catalog falls back on page one without mixing result se
 });
 
 test('art for every region and speaker is available without a network build', () => {
-  const art = ['room', 'dawn', 'morning', 'stamps', 'vat', 'flask', 'kura', ...places.regions].map(id => 'journey/' + id);
+  const art = ['room', 'dawn', 'morning', 'moon', 'night', ...catalog.lessons.map((_,i) => 'lesson-' + i), 'stamps', 'vat', 'flask', 'kura', ...places.regions].map(id => 'journey/' + id);
   for (const [id, c] of Object.entries(catalog.characters)) {
     for (const form of c.forms) art.push('characters/' + id + '-' + form);
   }
@@ -51,4 +51,31 @@ test('art for every region and speaker is available without a network build', ()
     assert.equal(buf.toString('ascii', 8, 12), 'WEBP', id);
     assert.ok(buf.length < 400000, id + ' must fit the offline cache');
   }
+});
+
+test('each prefecture rotates local brands at midnight Monday JST, even offline', () => {
+  const { weeklyPick } = require('../game/rules.js');
+  const brands = fs.readFileSync(require.resolve('../supabase/seed/sake_brands.tsv'), 'utf8').trimEnd().split(/\r?\n/).map(row => row.split('\t'));
+  const start = Date.parse('2026-12-20T15:00:00Z');
+  const week = 7 * 86400000;
+  for (const {id} of places.prefectures) {
+    const thisWeek = weeklyPick(brands, id, start);
+    assert.equal(thisWeek.next, start + week);
+    assert.deepEqual(weeklyPick(brands, id, start + week - 1), thisWeek);
+    const local = new Set(brands.filter(b => b[3] === id).map(b => b[0]));
+    const seen = new Set();
+    for (let n = 0; n < Math.max(3,local.size); n++) {
+      const pick = weeklyPick(brands, id, start + week * n);
+      seen.add(pick.name);
+      assert.ok(pick.brewery && typeof pick.city === "string");
+      for (const lang of ['ja', 'en']) {
+        assert.ok(require('../locales/' + lang + '/weekly.json')['weekly.' + id + (pick.angle ? '.' + pick.angle : '')]);
+      }
+    }
+    assert.deepEqual(seen, local);
+    const prior = weeklyPick(brands, id, start - 1);
+    if (local.size > 1) assert.notEqual(prior.name, thisWeek.name);
+    else assert.notEqual(prior.angle, thisWeek.angle);
+  }
+  assert.equal(weeklyPick([], 'akita'), null);
 });

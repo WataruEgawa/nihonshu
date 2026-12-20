@@ -49,7 +49,7 @@ consistent character design, same art style as the reference images
 | 金具・小物 | 真鍮・木の色 | #b8893f 付近 |
 | 背景の木 | 焦げ茶〜飴色 | #5a3a24〜#a0703f |
 
-ホームは生成り、藍、朱を基調にした旅の版画です。表紙と八地方の風景は assets/journey/ を参照。会話形式の学習画面には従来のアニメ調の人物と room.webp を使用します。
+ホームは生成り、藍、朱を基調にした旅の版画です。表紙と八地方の風景は assets/journey/ を参照。蔵見学ではエレナを左、各章の説明役を右に固定し、lesson-0.webp から lesson-7.webp を背景にします。room.webp は学習一覧で使います。
 
 ### 酒蔵の共通モチーフ
 - 藍染めののれん：**円の中に稲穂と徳利・猪口** の白抜き紋（作品のシンボル）
@@ -175,10 +175,10 @@ Hair and eye color must match the reference image.
 
 | キャラクター | 表情（ファイル名の末尾） |
 | --- | --- |
-| 源蔵 | neutral（通常）, joy（喜び）, angry（真剣）, sad（しみじみ）, laugh（豪快に笑う） |
+| 源蔵 | teach（指を上げて解説）、neutral（通常）, joy（喜び）, angry（真剣）, sad（しみじみ）, laugh（豪快に笑う） |
 | 紬 | joy, angry（真剣に注意）, sad, laugh, shy（照れ） |
 | 直人 | joy, angry（真剣）, sad, laugh, shy |
-| エレナ | neutral, welcome（歓迎）, think（考え中）, surprise（驚き）, shy, joy, laugh, cheer（応援）, wave（手を振る）, proud（得意げ） |
+| エレナ | note（メモを取る）、neutral, welcome（歓迎）, think（考え中）, surprise（驚き）, shy, joy, laugh, cheer（応援）, wave（手を振る）, proud（得意げ） |
 
 表情を足す場合は、アプリ側にも登録が必要です（`data/catalog.js` の `characters`）。
 

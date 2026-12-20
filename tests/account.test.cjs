@@ -12,7 +12,7 @@ test('explicit backup strips device-local age confirmation; restore rejects forg
   const state=rules.createState(); state.ageOk=true;
   let sent, restored;
   const c={auth:{getUser:async()=>({data:{user:{id:'u'}}})},from:()=>({insert:v=>{sent=v;return{select:()=>({single:async()=>({data:v})})}}})};
-  const account=create({client:()=>c,rules,store:{snapshot:()=>state,importText:v=>{restored=JSON.parse(v);return 0;}}});
+  const account=create({client:()=>c,rules,store:{snapshot:()=>state,readSave:v=>rules.validState(v)?v:null,importText:v=>{restored=JSON.parse(v);return 0;}}});
   await account.saveBackup(null);
   assert.equal(sent.user_id,'u'); assert.equal(sent.payload.ageOk,null); assert.equal(sent.revision,1);
   assert.equal(account.restoreBackup({payload:{...sent.payload,ageOk:true}}),null);

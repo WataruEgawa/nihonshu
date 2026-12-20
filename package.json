@@ -1,6 +1,6 @@
 {
   "name": "kamoshi-biyori",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "酒蔵紀行: 地域文化と酒造りを学び、47都道府県の学習スタンプを集める日本酒文化図鑑",
   "scripts": {
