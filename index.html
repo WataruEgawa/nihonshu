@@ -22,10 +22,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>酒蔵紀行｜日本酒の旅と記録</title>
 <link rel="preload" href="assets/type/mincho.woff" as="font" type="font/woff" crossorigin>
+<script src="appearance.js"></script>
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/app.css">
+<link rel="stylesheet" href="styles/night.css">
 </head>
 <body>
+<div id="launch" lang="ja" aria-hidden="true">
+  <img src="icon.svg" width="86" height="86" alt="">
+  <b>酒蔵紀行</b><small>SAKAGURA KIKO</small>
+  <p><span lang="ja">{{launch.ja}}</span><span lang="en">{{launch.en}}</span></p>
+</div>
+<script src="ui/launch.js"></script>
 <header id="top"><div class="bar">
 <a class="brand" href="#/"><img src="icon.svg" alt="" width="44" height="44"><div><b>酒蔵紀行</b><small>SAKAGURA KIKO</small></div></a>
 <nav id="nav"></nav>
@@ -55,6 +63,7 @@
 <script src="ui/i18n.js"></script>
 <script src="ui/art.js"></script>
 <script src="ui/components.js"></script>
+<script src="ui/study.js"></script>
 <script src="ui/views.js"></script>
 <script src="ui/share.js"></script>
 <script src="ui/app.js"></script>

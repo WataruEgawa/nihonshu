@@ -20,6 +20,9 @@
   }
 
   const ICONS = {
+    system: '<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>',
+    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>',
+    dark: '<path d="M21 14a9.4 9.4 0 0 1-11-11A9.4 9.4 0 1 0 21 14Z"/>',
     home: '<path d="M3 10 12 3l9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
     record: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>',
@@ -97,11 +100,10 @@
   }
 
   function brandLabel(rec) { return rec.brand ? t('brand.' + rec.brand + '.name') : rec.name; }
-  function bottleFor(rec, key) {
-    const brand = rec.brand ? D.catalog.brands.find(b => b.id === rec.brand) : null;
-    const label = rec.brand ? t('brand.' + rec.brand + '.label') : (rec.name || '').replace(/\s.*$/, '');
-    const color = brand ? brand.color : '#5b5f52';
-    return root.KB_ART.bottle({ color, label: esc(label.slice(0, 4)), caption: esc(t('pref.' + rec.pref + '.name')) }, encodeURIComponent(key));
+  function bottleFor(rec) {
+    const brand = rec.brand && D.catalog.brands.find(b => b.id === rec.brand);
+    const name = brand ? t('brand.' + brand.id + '.label') : (rec.name || '').trim().split(/\s/)[0];
+    return root.KB_ART.bottle({ name, pref: brand ? brand.pref : rec.pref || '', id: rec.bottle });
   }
 
   function heading(title, sub) { return '<div class="section"><h2>' + title + '</h2><small>' + sub + '</small></div>'; }

@@ -1,6 +1,8 @@
 // Vercel build (vercel.json: buildCommand "node build.mjs", outputDirectory "public").
 // Copy the bundled art and compile the offline brand index, locales and service worker.
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { glass } from './scripts/bottle-art.mjs';
+import catalog from './data/catalog.js';
 import path from 'node:path';
 import { loadCatalogs, checkCatalogs, render as renderLocales } from './scripts/build-locales.mjs';
 
@@ -16,7 +18,11 @@ if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
-for (const f of ['index.html', 'privacy.html', 'support.html', 'manifest.webmanifest', 'icon.svg', 'sw.js']) await cp(f, path.join(OUT, f));
+for (const f of ['appearance.js', 'privacy.html', 'support.html', 'manifest.webmanifest', 'icon.svg', 'sw.js']) await cp(f, path.join(OUT, f));
+// Make the age notice visible before the app and locale bundles finish loading.
+const index = (await readFile('index.html', 'utf8')).replace(/{{launch\.(ja|en)}}/g, (_, lang) =>
+  catalogs[lang]['launch.notice'].replaceAll('&', '&amp;').replaceAll('<', '&lt;'));
+await writeFile(path.join(OUT, 'index.html'), index);
 // Ship only the current illustrations, keeping legacy originals in source control.
 for (const d of ['assets/journey', 'assets/characters', 'assets/type', 'engine', 'vendor', 'data', 'game', 'ui', 'styles']) {
   await cp(d, path.join(OUT, d), { recursive: true, filter: s => !s.endsWith('.md') });
@@ -26,6 +32,9 @@ for (const f of ['icon.png', 'og-image.jpg', 'tsumugi-stand.webp', 'naoto-stand.
 }
 await mkdir(path.join(OUT, 'locales'), { recursive: true });
 await cp('locales/catalog.js', path.join(OUT, 'locales/catalog.js'));
+
+await mkdir(path.join(OUT, 'assets/bottles'));
+for (const id of catalog.bottles) await writeFile(path.join(OUT, 'assets/bottles', id + '.svg'), glass(id));
 
 // The seed is tab-separated in brand, kana, brewery, prefecture ID and town order.
 const brands = (await readFile('supabase/seed/sake_brands.tsv', 'utf8')).trimEnd().split(/\r?\n/).map(line => line.split('\t'));

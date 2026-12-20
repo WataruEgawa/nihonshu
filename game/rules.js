@@ -7,7 +7,7 @@
   const catalog = isNode ? require('../data/catalog.js') : root.KB_DATA.catalog;
   const { createEventRegistry } = isNode ? require('../engine/event-engine.js') : { createEventRegistry: null };
 
-  const SAVE_VERSION = 2;
+  const SAVE_VERSION = 3;
   const prefById = new Map(places.prefectures.map(p => [p.id, p]));
   const brandById = new Map(catalog.brands.map(b => [b.id, b]));
   const LIMITS = Object.freeze({ name: 80, place: 80, memo: 600, records: 5000 });
@@ -20,7 +20,7 @@
   const isScore = v => Number.isInteger(v) && v >= 1 && v <= 5;
   const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-  function validRecord(r) {
+  function validBaseRecord(r) {
     if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return false;
     if (!prefById.has(r.pref) || !isDate(r.date)) return false;
     if (r.brand !== null && !brandById.has(r.brand)) return false;
@@ -30,6 +30,10 @@
     if (!catalog.grades.includes(r.grade)) return false;
     if (!r.taste || typeof r.taste !== 'object' || !catalog.axes.every(a => isScore(r.taste[a]))) return false;
     return isScore(r.rating);
+  }
+
+  function validRecord(r) {
+    return validBaseRecord(r) && (r.bottle === null || catalog.bottles.includes(r.bottle));
   }
 
   function validState(s) {
@@ -66,6 +70,7 @@
     const r = {
       id,
       brand,
+      bottle: catalog.bottles.includes(input.bottle) ? input.bottle : null,
       name: brand ? null : clean(input.name, LIMITS.name),
       pref,
       grade: catalog.grades.includes(input.grade) ? input.grade : 'unknown',
@@ -80,8 +85,12 @@
 
   // Preserve stamps already earned in v1 while making future stamps independent of consumption.
   function migrateV1(s) {
-    if (!Array.isArray(s.records) || !s.records.every(validRecord)) return null;
+    if (!Array.isArray(s.records) || !s.records.every(validBaseRecord)) return null;
     return { ...s, version: 2, explored: [...new Set(s.records.map(r => r.pref))] };
+  }
+  function migrateV2(s) {
+    if (!Array.isArray(s.records) || !s.records.every(validBaseRecord)) return null;
+    return { ...s, version: 3, records: s.records.map(r => ({ ...r, bottle: null })) };
   }
   function stampedPrefs(state) { return new Set(state.explored); }
   function addExploration(state, pref) {
@@ -144,6 +153,21 @@
     };
   }
 
+  // Monday 00:00 in Japan. Rotate through unique local brands without relying on a
+  // remote sort order, browser time zone, personal journal or consumption history.
+  const weekMs = 7 * 86400000;
+  const monday = Date.UTC(2026, 11, 21) - 9 * 3600000; // First editorial picks
+  function weeklyPick(brands, pref, now = Date.now()) {
+    const week = Math.floor((now - monday) / weekMs);
+    const rows = new Map();
+    for (const row of brands) if (row[3] === pref && !rows.has(row[0])) rows.set(row[0], row);
+    if (!rows.size) return null;
+    const index = n => ((week % n) + n) % n;
+    const [name, kana, brewery, , city] = [...rows.values()][index(rows.size)];
+    const angle = rows.size === 1 ? index(3) : 0;
+    return { name, kana, brewery, city, pref, angle, next: monday + (week + 1) * weekMs };
+  }
+
   function suggestPref(state, seed = 0) {
     const stamped = stampedPrefs(state);
     const open = places.prefectures.filter(p => !stamped.has(p.id));
@@ -156,7 +180,7 @@
 
   const api = {
     SAVE_VERSION, LIMITS, createState, validState, validRecord, fromLegacy, makeRecord,
-    migrateV1, addExploration, stampedPrefs, cupsIn, prefsOf, regionProgress, badgeDefs, earnedBadges, newBadges,
+    weeklyPick, migrateV1, migrateV2, addExploration, stampedPrefs, cupsIn, prefsOf, regionProgress, badgeDefs, earnedBadges, newBadges,
     createReactions: create => createReactions(reactionFactory(create)), suggestPref
   };
   if (isNode) {

@@ -60,3 +60,28 @@ test('permanent deletion removes all learned and recorded data including the und
   assert.equal(store.get().records.length, 0);
   assert.equal(store.get().ageOk, true);
 });
+
+test('v2 journals migrate with automatic artwork and cannot bypass the local age check', () => {
+  const store = setup();
+  const legacy = R.createState();
+  legacy.ageOk = true;
+  legacy.version = 2;
+  legacy.lessons = [1, 5];
+  legacy.explored = ['akita'];
+  const record = R.makeRecord({ name: '銘柄', pref: 'akita', date: '2026-10-02', memo: '記録' }, 'old');
+  delete record.bottle;
+  legacy.records.push(record);
+  const json = JSON.stringify({ data:legacy });
+  assert.equal(store.importText(json), null);
+  store.update(s => { s.ageOk = true; });
+  assert.equal(store.importText(json), 1);
+  assert.deepEqual(store.snapshot().records, [{ ...record, bottle:null }]);
+  assert.deepEqual(store.snapshot().lessons, [1,5]);
+  assert.deepEqual(store.snapshot().explored, ['akita']);
+  store.update(s => { s.records[0].bottle = 'amber'; });
+  const data = JSON.parse(store.exportText()).data;
+  assert.equal(data.records[0].bottle, 'amber');
+  data.records[0].bottle = 'bad-path';
+  assert.equal(store.importText(JSON.stringify(data)), null);
+  assert.equal(store.get().records[0].bottle, 'amber');
+});

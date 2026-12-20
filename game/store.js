@@ -5,7 +5,7 @@
   const KEYS = Object.freeze({ active: 'kamoshi-save', backup: 'kamoshi-backup-', legacyDone: 'kura-done-v1', legacyFav: 'kura-fav-v1' });
   const storage = () => root.KB_PLATFORM ? root.KB_PLATFORM.storage() : root.localStorage;
 
-  const schema = root.AI_HEART_CREATE_SAVE_SCHEMA({ version: R.SAVE_VERSION, migrations: { 1: R.migrateV1 }, validate: R.validState });
+  const schema = root.AI_HEART_CREATE_SAVE_SCHEMA({ version: R.SAVE_VERSION, migrations: { 1: R.migrateV1, 2: R.migrateV2 }, validate: R.validState });
   const saves = root.AI_HEART_CREATE_SAVE_MANAGER({ storage, validate: R.validState, activeKey: KEYS.active, slotPrefix: KEYS.backup, slotCount: 1, schema });
   const store = root.AI_HEART_CREATE_STATE_STORE({ validate: R.validState, onListenerError: e => console.error(e) });
 
@@ -69,7 +69,7 @@
   }
 
   root.KB_STORE = Object.freeze({
-    boot, get: store.get, snapshot: store.snapshot, update: store.update, subscribe: store.subscribe,
+    readSave: schema.read, boot, get: store.get, snapshot: store.snapshot, update: store.update, subscribe: store.subscribe,
     newId, backup, undo, hasBackup: () => !!saves.readSlot(1), reset, purge, exportText, importText,
     storageOk: () => storageOk
   });

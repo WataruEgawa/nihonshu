@@ -31,7 +31,9 @@ test('catalog references are consistent', () => {
   for (const l of catalog.lessons) {
     assert.ok(catalog.characters[l.guide]);
     assert.ok([0, 1, 2].includes(l.answer));
-    for (const [who, form] of l.lines) assert.ok(catalog.characters[who].forms.includes(form), who + ' ' + form);
+    assert.ok([0, 1, 2].includes(l.applied));
+    assert.ok(catalog.characters[l.guide].forms.includes(l.form));
+    assert.ok(catalog.characters.elena.forms.includes(l.pupil));
   }
   for (const r of places.regions) assert.ok(catalog.characters[catalog.regionGuide[r]], r);
 });
@@ -88,9 +90,9 @@ test('culture stamps and titles do not require or reward drinking records', () =
 test('v1 migration preserves existing records and previously earned stamps', () => {
   const old = withRecords([rec({ pref: 'hokkaido' }), rec({ pref: 'hokkaido' }), rec({ pref: 'akita' })]);
   old.version = 1; delete old.explored; old.ageOk = true;
-  const schema = createSaveSchema({ version: R.SAVE_VERSION, migrations: {1: R.migrateV1}, validate: R.validState });
+  const schema = createSaveSchema({ version: R.SAVE_VERSION, migrations: {1: R.migrateV1, 2: R.migrateV2}, validate: R.validState });
   const migrated = schema.read(old);
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.deepEqual(migrated.records, old.records);
   assert.deepEqual([...R.stampedPrefs(migrated)], ['hokkaido', 'akita']);
   assert.equal(migrated.ageOk, true);

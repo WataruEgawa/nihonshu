@@ -27,8 +27,8 @@ test('every data ID has its text', async () => {
   for (const a of catalog.axes) need.push(`axis.${a}`, `axis.${a}.low`, `axis.${a}.high`);
   for (const c of Object.keys(catalog.characters)) need.push(...['name', 'role', 'profile'].map(k => `char.${c}.${k}`), `greet.${c}`, ...['all', 'region', 'first', 'new', 'repeat'].map(k => `react.${k}.${c}`));
   catalog.lessons.forEach((l, i) => {
-    need.push(...['title', 'sub', 'intro', 'body', 'speech', 'q', 'a0', 'a1', 'a2', 'explain', 'd0', 'd1', 'd2'].map(k => `lesson.${i}.${k}`));
-    l.lines.forEach((_, k) => need.push(`lesson.${i}.line.${k}`));
+    need.push(...['title', 'sub', 'ask', 'reply', 'task', 'extra', 'q', 'a0', 'a1', 'a2', 'hint', 'why', 'case', 'c0', 'c1', 'c2', 'clue', 'explain', 'recap'].map(k => `lesson.${i}.${k}`));
+    for (const k of [0,1,2]) need.push(`lesson.${i}.tab${k}`, `lesson.${i}.detail${k}`);
   });
   for (const b of R.badgeDefs) if (!b.id.startsWith('region-')) need.push(`badge.${b.id}.name`, `badge.${b.id}.desc`);
   const missing = need.filter(id => typeof ja[id] !== 'string');

@@ -54,9 +54,17 @@
     doc.title = t('app.title') + '｜' + t('app.tagline');
   }
 
+  let weekTimer;
+  function schedulePick() {
+    clearTimeout(weekTimer);
+    const el = app.querySelector('.weekly[data-next]');
+    if (el) weekTimer = setTimeout(() => render({ keepScroll: true }), Math.max(0, Number(el.dataset.next) - Date.now()));
+  }
+  doc.addEventListener('visibilitychange', () => { if (!doc.hidden) schedulePick(); });
   let lastKey = '';
   function render({ keepScroll = false } = {}) {
     const route = parse();
+    if (route.name !== 'lesson') V.lessonState.i = -1;
     if (route.name !== 'book') clearTimeout(dbTimer);
     if (route.name !== 'record' && route.name !== 'edit') clearTimeout(brandDbTimer);
     const key = route.name + '/' + route.arg + '?' + JSON.stringify(route.query);
@@ -66,6 +74,7 @@
     if (key !== lastKey && !keepScroll) { root.scrollTo(0, 0); if (route.name !== 'home') { const h = app.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
     else root.scrollTo(0, y);
     lastKey = key;
+    schedulePick();
     if (doc.getElementById('brandDbResults') && V.getDraft()?.search) searchBrandDb();
     if (route.name === 'settings') showCloudStatus();
     if (S.get().ageOk === true && route.name === 'book' && route.arg === 'db') searchDb();
@@ -161,6 +170,10 @@
     if (el.name.startsWith('taste.')) { d.taste[el.name.slice(6)] = Number(el.value); el.setAttribute('aria-valuetext', el.value); }
     else if (el.name === 'rating') d.rating = Number(el.value);
     else if (el.name in d) d[el.name] = el.value;
+    if (live && ['name', 'bottle', 'pref'].includes(el.name)) {
+      const preview = doc.getElementById('bottlePreview');
+      if (preview) preview.innerHTML = root.KB_UI.bottleFor(d);
+    }
     if (el.name === 'search' && live) { drawBrandDb(); clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
   }
   // Brand search on the record form also looks in the shared database.
@@ -192,7 +205,7 @@
     if (!d || !err) return;
     if (!d.editId && S.get().records.length >= R.LIMITS.records) { err.textContent = t('record.error.limit', R.LIMITS.records); err.hidden = false; return; }
     for (const el of form.elements) if (el.name) syncField(el);
-    const input = { brand: d.brand, name: d.custom ? d.name : null, pref: d.brand ? null : d.pref, grade: d.grade, date: d.date, place: d.place, taste: d.taste, rating: d.rating, memo: d.memo };
+    const input = { bottle: d.bottle, brand: d.brand, name: d.custom ? d.name : null, pref: d.brand ? null : d.pref, grade: d.grade, date: d.date, place: d.place, taste: d.taste, rating: d.rating, memo: d.memo };
     const rec = (d.brand || (d.custom && d.name.trim() && d.pref)) ? R.makeRecord(input, d.editId || S.newId()) : null;
     if (!rec) { err.textContent = t('record.error.brand'); err.hidden = false; err.scrollIntoView({ block: 'center' }); return; }
     if (d.date > form.querySelector('[name=date]').max) { err.textContent = t('record.error.date'); err.hidden = false; return; }
@@ -268,9 +281,30 @@
       V.resetDraft();
       root.location.hash = '#/book';
     },
-    'lesson-next': () => { V.lessonState.step++; V.lessonState.picked = -1; render({ keepScroll: true }); },
-    'lesson-prev': () => { V.lessonState.step = Math.max(0, V.lessonState.step - 1); V.lessonState.picked = -1; render({ keepScroll: true }); },
-    choice: el => { if (V.choose(el.dataset.id, el.dataset.turn)) render({ keepScroll: true }); },
+    'lesson-step': el => {
+      V.lessonState.step = Number(el.dataset.step);
+      V.lessonState.picked = -1;
+      render();
+      root.scrollTo(0,0);
+      app.querySelector('.study-content')?.focus({ preventScroll: true });
+    },
+    diagram: el => {
+      V.lessonState.figure = Number(el.dataset.figure);
+      const explorer = app.querySelector('.explorer');
+      explorer.innerHTML = root.KB_STUDY.explore();
+      explorer.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+    },
+    choice: el => {
+      if (!V.choose(el.dataset.id, el.dataset.turn)) return;
+      render({ keepScroll: true });
+      const result = app.querySelector('.feedback');
+      result?.focus({ preventScroll: true });
+      result?.scrollIntoView({block: 'nearest'});
+    },
+    theme: el => {
+      root.KB_THEME.set(el.dataset.id);
+      app.querySelectorAll('[data-action=theme]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.id === root.KB_THEME.mode));
+    },
     lang: el => { if (I.set(el.dataset.id)) render({ keepScroll: true }); },
     export: exportData,
     undo: () => { toast(S.undo() ? t('settings.undo.done') : t('settings.undo.none')); render({ keepScroll: true }); },
@@ -349,6 +383,8 @@
       return; // Never overwrite an unreadable native save.
     }
     I.reload();
+    const launch = doc.getElementById('launch');
+    if (launch) launch.lang = I.lang;
     S.boot();
     S.subscribe(() => {
       render({ keepScroll: true });

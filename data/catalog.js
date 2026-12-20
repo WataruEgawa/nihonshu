@@ -30,29 +30,29 @@
 
   // Characters: id, available expressions (first is the default), local fallback image.
   const characters = Object.freeze({
-    genzo: Object.freeze({ forms: ['neutral', 'joy', 'angry', 'sad', 'laugh'], fallback: null }),
-    tsumugi: Object.freeze({ forms: ['joy', 'angry', 'sad', 'laugh', 'shy'], fallback: 'assets/tsumugi-stand.webp' }),
-    naoto: Object.freeze({ forms: ['joy', 'angry', 'sad', 'laugh', 'shy'], fallback: 'assets/naoto-stand.webp' }),
-    elena: Object.freeze({ forms: ['neutral', 'welcome', 'think', 'surprise', 'shy', 'joy', 'laugh', 'cheer', 'wave', 'proud'], fallback: null })
+    genzo: Object.freeze({ forms: ['neutral', 'joy', 'angry', 'sad', 'laugh', 'teach'], fallback: null }),
+    tsumugi: Object.freeze({ forms: ['joy', 'angry', 'sad', 'laugh', 'shy', 'tray'], fallback: 'assets/tsumugi-stand.webp' }),
+    naoto: Object.freeze({ forms: ['joy', 'angry', 'sad', 'laugh', 'shy', 'rice'], fallback: 'assets/naoto-stand.webp' }),
+    elena: Object.freeze({ forms: ['neutral', 'welcome', 'think', 'surprise', 'shy', 'joy', 'laugh', 'cheer', 'wave', 'proud', 'note'], fallback: null })
   });
 
-  // Lessons: guide character, index of the correct quiz answer. Lines are [speaker, expression] in order;
-  // their text is lessons.<n>.line.<i> in the locale files.
+  // Elena (left) always faces the guide (right). Correct choices for the two questions are zero-based.
   const lessons = Object.freeze([
-    { guide: 'genzo', answer: 0, lines: [['tsumugi', 'joy'], ['naoto', 'laugh'], ['elena', 'welcome'], ['genzo', 'joy'], ['elena', 'think']] },
-    { guide: 'naoto', answer: 1, lines: [['naoto', 'sad'], ['tsumugi', 'laugh'], ['elena', 'surprise'], ['genzo', 'neutral'], ['elena', 'proud']] },
-    { guide: 'tsumugi', answer: 2, lines: [['tsumugi', 'angry'], ['naoto', 'shy'], ['genzo', 'angry'], ['elena', 'think'], ['tsumugi', 'joy']] },
-    { guide: 'elena', answer: 0, lines: [['naoto', 'angry'], ['tsumugi', 'sad'], ['elena', 'shy'], ['genzo', 'sad'], ['elena', 'neutral']] },
-    { guide: 'genzo', answer: 1, lines: [['naoto', 'joy'], ['tsumugi', 'laugh'], ['elena', 'cheer'], ['genzo', 'laugh'], ['elena', 'laugh']] },
-    { guide: 'naoto', answer: 2, lines: [['tsumugi', 'shy'], ['naoto', 'shy'], ['elena', 'surprise'], ['genzo', 'neutral'], ['elena', 'joy']] },
-    { guide: 'elena', answer: 0, lines: [['tsumugi', 'angry'], ['naoto', 'laugh'], ['elena', 'wave'], ['genzo', 'neutral'], ['elena', 'proud']] },
-    { guide: 'tsumugi', answer: 0, lines: [['naoto', 'sad'], ['tsumugi', 'shy'], ['genzo', 'joy'], ['elena', 'cheer'], ['genzo', 'laugh']] }
+    { guide: 'genzo', form: 'teach', pupil: 'think', answer: 0, applied: 2 },
+    { guide: 'naoto', form: 'rice', pupil: 'note', answer: 1, applied: 0 },
+    { guide: 'tsumugi', form: 'tray', pupil: 'note', answer: 2, applied: 1 },
+    { guide: 'genzo', form: 'teach', pupil: 'think', answer: 0, applied: 1 },
+    { guide: 'genzo', form: 'teach', pupil: 'note', answer: 1, applied: 2 },
+    { guide: 'naoto', form: 'joy', pupil: 'think', answer: 2, applied: 0 },
+    { guide: 'tsumugi', form: 'joy', pupil: 'think', answer: 0, applied: 1 },
+    { guide: 'genzo', form: 'neutral', pupil: 'note', answer: 0, applied: 2 }
   ].map(Object.freeze));
 
   // Which guide greets each region on the map and after a stamp.
   const regionGuide = Object.freeze({ hokkaido: 'elena', tohoku: 'naoto', kanto: 'elena', chubu: 'tsumugi', kinki: 'genzo', chugoku: 'naoto', shikoku: 'tsumugi', kyushu: 'genzo' });
 
-  const catalog = Object.freeze({ brands, grades, axes, characters, lessons, regionGuide });
+  const bottles = Object.freeze(['amber', 'green', 'brown', 'forest', 'gold', 'small-amber', 'small-green', 'mini']);
+  const catalog = Object.freeze({ bottles, brands, grades, axes, characters, lessons, regionGuide });
   if (typeof module === 'object' && module.exports) module.exports = catalog;
   else (root.KB_DATA = root.KB_DATA || {}).catalog = catalog;
 })(typeof window !== 'undefined' ? window : globalThis);

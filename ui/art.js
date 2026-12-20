@@ -1,7 +1,24 @@
-/* Illustrations drawn in SVG, carried over from the pilot. */
+/* The artwork is illustrative. A brand always gets the same default across views. */
 (function (root) {
-'use strict';
-function kuraRoom(){return '<img class="room" src="assets/journey/room.webp" alt="">';}
-function bottle(s,i){/* s = {color, label, caption} */return '<svg viewBox="0 0 160 190" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bot'+i+'" x2="1" y2=".2"><stop stop-color="#1c2725"/><stop offset=".3" stop-color="'+s.color+'"/><stop offset=".5" stop-color="'+s.color+'"/><stop offset="1" stop-color="#202824"/></linearGradient></defs><path d="M63 13h34v31q0 11 10 23l8 11q5 8 5 20v70q0 10-10 10H50q-10 0-10-10V98q0-12 5-20l8-11q10-12 10-23Z" fill="url(#bot'+i+')" stroke="#35453c" stroke-width="1.5"/><rect x="61" y="8" width="38" height="17" rx="3" fill="#ac9460"/><path d="M66 12v9m7-9v9m7-9v9m7-9v9m7-9v9" stroke="#66543a"/><rect x="47" y="87" width="66" height="73" rx="1" fill="#eee2c5"/><rect x="51" y="91" width="58" height="65" fill="none" stroke="#ab9369"/><text x="80" y="120" text-anchor="middle" font-family="serif" font-size="19" fill="#3e3730">'+s.label+'</text><text x="80" y="138" text-anchor="middle" font-size="8" fill="#8f4f42">'+(s.caption||'')+'</text><path d="M49 101v53" stroke="#fff" stroke-width="2" opacity=".6"/></svg>'}
-root.KB_ART = { kuraRoom, bottle };
+  'use strict';
+  function automatic(name, pref) {
+    const ids = root.KB_DATA.catalog.bottles;
+    let hash = 0;
+    for (const ch of pref + name) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+    return ids[hash % ids.length];
+  }
+  function bottle({ name, pref, id }) {
+    const { esc } = root.KB_UI;
+    const design = root.KB_DATA.catalog.bottles.includes(id) ? id : automatic(name, pref);
+    const chars = Array.from(name || '清酒').slice(0, 9);
+    const size = Math.min(45, 100 / chars.length);
+    const center = design.startsWith('small-') ? 298 : 306;
+    const place = root.KB_LOCALES.ja['pref.' + pref + '.name'] || '';
+    const vertical = (items, x, y, px) => '<text x="' + x + '" y="' + y + '" font-size="' + px + '">' +
+      items.map((c,i) => '<tspan x="' + x + '" dy="' + (i ? px : px * (.85 - items.length / 2)) + '">' + esc(c) + '</tspan>').join('') + '</text>';
+    return '<span class="sake-bottle" aria-hidden="true"><img src="assets/bottles/' + design + '.svg" alt="">' +
+      '<svg viewBox="0 0 120 404" text-anchor="middle" fill="#211910" font-weight="700">' +
+      vertical(chars, 60, center, size) + vertical(Array.from(place), 93, center - 22, 10) + '</svg></span>';
+  }
+  root.KB_ART = { bottle };
 })(window);
