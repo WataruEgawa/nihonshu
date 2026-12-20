@@ -31,7 +31,7 @@
 
   // Searches the shared catalog by brand, reading, brewery or city, optionally within some prefectures.
   // Resolves to { rows, count }; rejects when not configured or the request fails.
-  async function searchBrands({ q = '', prefs = null, offset = 0, limit = 30 } = {}) {
+  async function remoteSearch({ q = '', prefs = null, offset = 0, limit = 30 } = {}) {
     const c = getClient();
     if (!c) throw Error('not configured');
     let req = c.from('sake_brands').select('id,name,name_kana,brewery,pref,city,description,url', { count: 'exact' });
@@ -41,10 +41,29 @@
     if (groups.length === 1) req = req.or(groups[0]);
     else if (groups.length > 1) req = req.or('and(' + groups.map(g => 'or(' + g + ')').join(',') + ')');
     if (prefs && prefs.length) req = req.in('pref', prefs);
-    const { data, count, error } = await req.order('id').range(offset, offset + limit - 1);
+    const { data, count, error } = await req.abortSignal(AbortSignal.timeout(6000)).order('id').range(offset, offset + limit - 1);
     if (error) throw error;
     return { rows: data || [], count: count || 0 };
   }
 
-  root.KB_CLOUD = Object.freeze({ enabled: !!config, client: getClient, check, searchBrands });
+  // Use a single source for every page of a query, even across connectivity changes.
+  const local = root.KB_BRANDS || [];
+  const normalize = v => toHiragana(v.normalize('NFKC').toLowerCase());
+  async function searchBrands({ q = '', prefs = null, offset = 0, limit = 30, offline = false } = {}) {
+    if (!offline && config && root.navigator.onLine !== false) {
+      try { return await remoteSearch({ q, prefs, offset, limit }); }
+      catch (error) { if (offset || !local.length) throw error; }
+    } else if (offset && config && !offline) throw Error('Connection lost');
+    const words = normalize(q).split(/\s+/).filter(Boolean);
+    const found = local.filter(([name, kana, brewery, pref, city]) => {
+      if (prefs?.length && !prefs.includes(pref)) return false;
+      const haystack = normalize([name, kana, brewery, city].join(' '));
+      return words.every(word => haystack.includes(word));
+    });
+    const rows = found.slice(offset, offset + limit).map(([name, name_kana, brewery, pref, city]) =>
+      ({ name, name_kana, brewery, pref, city }));
+    return { rows, count: found.length, offline: true };
+  }
+
+  root.KB_CLOUD = Object.freeze({ enabled: !!config || !!local.length, onlineCatalog: !!config, client: getClient, check, searchBrands });
 })(window);

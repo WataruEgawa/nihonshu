@@ -39,3 +39,12 @@ test('native startup rejects unreadable preference data instead of overwriting i
   const p=create(d.root); await assert.rejects(p.prepare(),/Invalid native storage/);
   assert.equal(d.value,'invalid');
 });
+test('Android back forwards the WebView navigation state to the app', () => {
+  const d = device('android');
+  const handlers = {};
+  d.root.Capacitor.Plugins.App = { addListener: async (id, handler) => { handlers[id] = handler; } };
+  let history;
+  create(d.root).onLifecycle({back: event => { history = event.canGoBack; }});
+  handlers.backButton({ canGoBack: true });
+  assert.equal(history, true);
+});

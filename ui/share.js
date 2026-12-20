@@ -9,7 +9,7 @@
   const hooks = root.AI_HEART_HOOKS;
 
   const appUrl = () => root.Capacitor?.isNativePlatform?.() ? 'https://nihonshu-xi.vercel.app/' : root.location.origin + root.location.pathname.replace(/index\.html$/, '');
-  const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
+  const SERIF = 'JourneyMincho,"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
   const SANS = '"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
 
   function loadImage(src) {
@@ -25,31 +25,21 @@
     const W = 1080, H = 1350, c = doc.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#241a28'); bg.addColorStop(1, '#100d16');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-    const art = await loadImage('assets/title.jpg');
-    if (art) {
-      const h = 440, s = Math.max(W / art.width, h / art.height), dw = art.width * s, dh = art.height * s;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, h); ctx.clip(); ctx.globalAlpha = .85; ctx.drawImage(art, (W - dw) / 2, 0, dw, dh); ctx.restore();
-      const fade = ctx.createLinearGradient(0, 100, 0, h);
-      fade.addColorStop(0, 'rgba(16,13,22,0)'); fade.addColorStop(1, 'rgba(26,20,30,1)');
-      ctx.fillStyle = fade; ctx.fillRect(0, 0, W, h + 2);
-    }
-
+    ctx.fillStyle = '#faf8f1';
+    ctx.fillRect(0, 0, W, H);
+    const art = await loadImage('assets/journey/dawn.webp');
+    if (art) ctx.drawImage(art, 0, 0, W, W / 3);
     const stamped = R.stampedPrefs(state), n = stamped.size;
+    ctx.fillStyle = '#96301f'; ctx.font = '600 21px ' + SERIF;
+    ctx.fillText('SAKAGURA KIKO', 52, 113);
+    ctx.fillStyle = '#172f40'; ctx.font = '700 68px ' + SERIF;
+    ctx.fillText(t('app.title'), 50, 196, 300);
+    ctx.font = '700 46px ' + SERIF;
+    ctx.fillText(t('share.image.count', n), 54, 440);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#b23623'; ctx.font = '600 30px ' + SANS;
+    ctx.fillText(t('share.image.sub', R.earnedBadges(state).length), W - 54, 440);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#e6c07a'; ctx.font = '600 22px ' + SANS;
-    ctx.fillText('KAMOSHI  BIYORI', W / 2, 232);
-    const gold = ctx.createLinearGradient(0, 320, 0, 400);
-    gold.addColorStop(0, '#fff4d6'); gold.addColorStop(.6, '#eccb86'); gold.addColorStop(1, '#b8893f');
-    ctx.fillStyle = gold; ctx.font = '700 76px ' + SERIF;
-    ctx.fillText(t('app.title'), W / 2, 318);
-    ctx.fillStyle = '#f3e9d6'; ctx.font = '700 46px ' + SERIF;
-    ctx.fillText(t('share.image.count', n), W / 2, 398);
-    ctx.fillStyle = '#b8ab95'; ctx.font = '500 26px ' + SANS;
-    ctx.fillText(t('share.image.sub', R.earnedBadges(state).length), W / 2, 444);
 
     // Map of Japan with real prefecture shapes
     const M = D.japanMap, top = 480, bottom = H - 120;
@@ -57,11 +47,11 @@
     const ox = (W - M.w * k) / 2, oy = top;
     ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
     roundRect(ctx, M.inset.x, M.inset.y, M.inset.w, M.inset.h, 10);
-    ctx.lineWidth = 1.5 / k; ctx.strokeStyle = 'rgba(232,194,122,0.3)'; ctx.stroke();
+    ctx.lineWidth = 1.5 / k; ctx.strokeStyle = '#b1c4c0'; ctx.stroke();
     for (const p of D.places.prefectures) {
       const shape = new Path2D(M.prefs[p.id].d), on = stamped.has(p.id);
-      ctx.fillStyle = on ? '#c0473d' : 'rgba(255,240,214,0.1)'; ctx.fill(shape);
-      ctx.lineWidth = 1.2 / k; ctx.strokeStyle = on ? 'rgba(255,190,170,0.8)' : 'rgba(232,194,122,0.35)'; ctx.stroke(shape);
+      ctx.fillStyle = on ? '#c0473d' : '#779591'; ctx.fill(shape);
+      ctx.lineWidth = 1.2 / k; ctx.strokeStyle = on ? 'rgba(255,190,170,0.8)' : '#faf8f1'; ctx.stroke(shape);
     }
     ctx.restore();
     ctx.font = '700 22px ' + SANS;
@@ -70,12 +60,12 @@
       const L = M.prefs[p.id], x = ox + L.lx * k, y = oy + L.ly * k, label = root.KB_UI.prefShort(p.id);
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(16,13,22,0.85)'; ctx.strokeText(label, x, y - 12);
       ctx.fillStyle = '#fff3e6'; ctx.fillText(label, x, y - 12);
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = '#e6c07a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = '#b23623'; ctx.fill();
     }
 
-    ctx.fillStyle = '#857a69'; ctx.font = '500 24px ' + SANS;
+    ctx.fillStyle = '#172f40'; ctx.font = '500 24px ' + SANS;
     ctx.fillText(t('app.tagline'), W / 2, H - 78);
-    ctx.fillStyle = '#e6c07a'; ctx.font = '600 24px ' + SANS;
+    ctx.fillStyle = '#b23623'; ctx.font = '600 24px ' + SANS;
     ctx.fillText(appUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, H - 40);
     return new Promise(resolve => c.toBlob(resolve, 'image/png'));
   }
@@ -98,7 +88,14 @@
 
   // Fallback sheet for browsers without the Web Share API (mostly desktop).
   function sheet(p, blob) {
-    const close = () => { const m = doc.querySelector('.kb-share-sheet'); if (m) m.remove(); };
+    const close = () => {
+      const m = doc.querySelector('.kb-share-sheet');
+      if (!m) return;
+      const image = m.querySelector('img');
+      if (image) URL.revokeObjectURL(image.src);
+      m.remove();
+      doc.body.classList.remove('kb-modal-open');
+    };
     close();
     const x = 'https://x.com/intent/post?text=' + encodeURIComponent(p.text) + '&url=' + encodeURIComponent(p.url);
     const line = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(p.url) + '&text=' + encodeURIComponent(p.text);
@@ -118,13 +115,14 @@
       '<button class="btn secondary kb-wide" data-share="close">' + tx('common.close') + '</button></div>';
     el.addEventListener('click', async e => {
       const b = e.target.closest('[data-share]');
-      if (e.target === el || (b && b.dataset.share === 'close')) { close(); if (preview) URL.revokeObjectURL(preview); return; }
+      if (e.target === el || (b && b.dataset.share === 'close')) { close(); return; }
       if (!b) return;
       if (b.dataset.share === 'copy') {
         try { await root.navigator.clipboard.writeText(p.text + '\n' + p.url); root.KB_APP.toast(t('share.copied')); } catch (_) { root.prompt(t('share.copy'), p.text + '\n' + p.url); }
       }
-      if (b.dataset.share === 'save' && blob) { download(blob, 'kamoshi-biyori-map.png'); root.KB_APP.toast(t('share.saved')); }
+      if (b.dataset.share === 'save' && blob) { download(blob, 'sakagura-kiko-map.png'); root.KB_APP.toast(t('share.saved')); }
     });
+    doc.body.classList.add('kb-modal-open');
     doc.body.appendChild(el);
     const first = el.querySelector('.btn');
     if (first) first.focus();
@@ -135,11 +133,11 @@
     if (root.KB_PLATFORM?.native) {
       try {
         if (!blob) throw Error('Image unavailable');
-        await root.KB_PLATFORM.shareFile({ filename: 'kamoshi-biyori-map.png', blob, text: p.text + '\n' + p.url, title: t('share.title') });
+        await root.KB_PLATFORM.shareFile({ filename: 'sakagura-kiko-map.png', blob, text: p.text + '\n' + p.url, title: t('share.title') });
         return 'shared';
       } catch (_) { root.KB_APP.toast(t('share.native.error')); return 'cancelled'; }
     }
-    const file = blob && typeof File === 'function' ? new File([blob], 'kamoshi-biyori-map.png', { type: 'image/png' }) : null;
+    const file = blob && typeof File === 'function' ? new File([blob], 'sakagura-kiko-map.png', { type: 'image/png' }) : null;
     const nav = root.navigator;
     if (nav.share) {
       try {

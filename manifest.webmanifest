@@ -1,15 +1,15 @@
 {
-  "name": "醸し日和 — 日本酒スタンプ帖",
-  "short_name": "醸し日和",
+  "name": "酒蔵紀行 — 日本酒の旅と記録",
+  "short_name": "酒蔵紀行",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4eddd",
-  "theme_color": "#263d36",
+  "background_color": "#fffaf0",
+  "theme_color": "#fbf8f0",
   "icons": [
     {
-      "src": "assets/icon-v4.png",
+      "src": "assets/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

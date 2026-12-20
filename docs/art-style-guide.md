@@ -1,4 +1,4 @@
-# 醸し日和 キャラクター・絵柄ガイド
+# 酒蔵紀行 キャラクター・絵柄ガイド
 
 画像生成AIで新しい絵を作るときに、毎回このファイルを読み込ませてください。
 目的は、だれが・いつ作っても **同じ作品の絵に見える** ことです。
@@ -49,7 +49,7 @@ consistent character design, same art style as the reference images
 | 金具・小物 | 真鍮・木の色 | #b8893f 付近 |
 | 背景の木 | 焦げ茶〜飴色 | #5a3a24〜#a0703f |
 
-アプリ本体は「暗い紫の背景＋金の差し色」です。絵の中に紫や金を無理に入れる必要はありませんが、**彩度を上げすぎない** と画面になじみます。
+ホームは生成り、藍、朱を基調にした旅の版画です。表紙と八地方の風景は assets/journey/ を参照。会話形式の学習画面には従来のアニメ調の人物と room.webp を使用します。
 
 ### 酒蔵の共通モチーフ
 - 藍染めののれん：**円の中に稲穂と徳利・猪口** の白抜き紋（作品のシンボル）
@@ -81,7 +81,7 @@ inconsistent outfit, different hairstyle from reference
 | 紬の絵 | `assets/tsumugi.jpg`、`assets/tsumugi-stand.webp` |
 | 直人の絵 | `assets/naoto.jpg`、`assets/naoto-stand.webp` |
 | 2人一緒の絵 | `assets/title.jpg` |
-| 源蔵・エレナの絵 | 公開中の立ち絵（`public/assets/characters/genzo-*.webp`、`elena-*.webp`。ビルド時に取り込まれる） |
+| 源蔵・エレナの絵 | 同梱の立ち絵（`assets/characters/genzo-*.webp`、`elena-*.webp`） |
 | 背景だけの絵 | `assets/title.jpg`（人物以外の部分を参考に） |
 
 ---
@@ -135,7 +135,7 @@ indigo apron with white Mount Fuji, rice-ear and wave pattern, thermometer in ap
 moss-green baggy trousers, black rubber boots with moss-green soles, holding a long wooden mash paddle.
 ```
 
-### 源蔵（げんぞう）｜杜氏・63歳 ⚠ 公開中の立ち絵で要確認
+### 源蔵（げんぞう）｜杜氏・63歳
 **性格とポーズの傾向**：蔵をまとめるベテラン杜氏。厳しくも温かい。どっしりした立ち姿、腕組み、豪快な笑い。
 
 **見た目（設定。公開中の立ち絵を見て、違う点はここを直してください）**
@@ -151,11 +151,11 @@ Indigo and charcoal traditional work clothes with an indigo apron, cream accents
 towel and notebook or wooden paddle as props. Same outfit system as the other brewers.
 ```
 
-### エレナ｜見習い蔵人・24歳 ⚠ 公開中の立ち絵で要確認
+### エレナ｜見習い蔵人・24歳
 **性格とポーズの傾向**：海外から日本酒を学びに来た見習い。好奇心旺盛で、**ノートを片手に** 毎日発見をする。手を振る・考え込む・驚く・ガッツポーズなど、表情がいちばん豊か。
 
 **見た目（設定。公開中の立ち絵を見て、違う点はここを直してください）**
-- 外見：海外出身。髪色・目の色は公開中の立ち絵に合わせる（ここに追記）
+- 外見：金髪の三つ編みと藍色のリボン。青い目。assets/characters/elena-neutral.webp を参照。
 - 服：蔵の作業着（藍の前掛け系統）。見習いらしく **少し新しい・きれいな** 着こなし
 - 小物：**メモ帳とペン**（必須。エレナの記号）
 
@@ -165,7 +165,7 @@ Always carries a small notebook and pen. Wears the brewery workwear (indigo apro
 Hair and eye color must match the reference image.
 ```
 
-> 源蔵とエレナは、今の作業環境では公開中の画像を直接見られなかったため、設定から書いています。立ち絵を見て、髪型・髪色・服の色を追記すると精度が上がります。
+> 同梱の立ち絵を正本とし、作画時は表情ごとに顔と衣装の違いを確認してください。
 
 ---
 

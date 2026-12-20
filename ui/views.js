@@ -22,7 +22,7 @@
   }
 
   function ageGate() {
-    return '<section class="panel kb-gate"><h3>' + tx('age.title') + '</h3><p>' + tx('age.body') + '</p>' +
+    return '<section class="panel kb-gate">' + art('flask') + '<h3>' + tx('age.title') + '</h3><p>' + tx('age.body') + '</p>' +
       '<div class="row"><button class="btn primary" data-action="age" data-value="yes">' + tx('age.yes') + '</button>' +
       '<button class="btn secondary" data-action="age" data-value="no">' + tx('age.no') + '</button></div>' +
       '<p class="note">' + tx('drink.note') + '</p></section>';
@@ -32,99 +32,99 @@
       '<button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div></section>';
   }
 
-  /* ---------- Title (shown once per session through the view hook, see app.js) ---------- */
-  function title() {
-    const s = S.get(), stamped = R.stampedPrefs(s).size;
-    return '<section class="kb-title"><img class="kb-title-art" src="assets/title.jpg" alt=""><div class="kb-title-shade"></div>' +
-      '<div class="kb-title-body">' + logo('large') +
-      '<p class="kb-title-tag">' + tx('app.tagline') + '</p>' +
-      '<div class="kb-title-actions"><button class="btn primary kb-lg" data-action="start">' + tx(stamped || s.records.length ? 'title.continue' : 'title.start') + '</button>' +
-      '<div class="kb-title-sub"><a class="btn ghost" href="#/map" data-action="start-to">' + icon('map') + tx('nav.map') + '</a><a class="btn ghost" href="#/settings" data-action="start-to">' + icon('settings') + tx('nav.settings') + '</a></div></div>' +
-      (stamped ? '<p class="kb-title-progress">' + tx('home.progress', stamped) + '</p>' : '') +
-      '<p class="kb-title-version">' + esc(root.KB_VERSION || 'dev') + '</p></div></section>';
-  }
-  function logo(size = '') {
-    return '<div class="kb-logo ' + size + '"><span class="kb-logo-eyebrow">KAMOSHI BIYORI</span><b>' + tx('app.title') + '</b><span class="kb-logo-rule"></span><small>' + tx('app.reading') + '</small></div>';
-  }
+  const art = (id, cls = '') => '<img class="' + cls + '" src="assets/journey/' + id + '.webp" alt="">';
+  const back = (href, text) => '<a class="kb-back" href="' + href + '">' + icon('back') + text + '</a>';
+  const share = () => '<button class="btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>';
+  const meter = (n, total) => '<div class="meter"><i style="width:' + (n / total * 100) + '%"></i></div>';
+  const regionName = id => tx('region.' + id + '.name');
 
-  /* ---------- Home ---------- */
   function home() {
-    const s = S.get(), stamped = R.stampedPrefs(s), badges = R.earnedBadges(s);
-    const guide = CHARS[daySeed() % CHARS.length];
-    const pct = stamped.size / 47 * 100;
-    let html = '<section class="kb-hero"><img class="kb-hero-art" src="assets/title.jpg" alt=""><div class="kb-hero-shade"></div><div class="kb-hero-body">' + logo() +
-      '<div class="kb-hero-progress"><div class="kb-ring" style="--p:' + pct.toFixed(1) + '"><b>' + stamped.size + '</b><small>/47</small></div><div><span>' + tx('home.stats.prefs') + '</span><div class="meter"><i style="width:' + pct + '%"></i></div></div></div>' +
-      '<div class="kb-hero-actions"><a class="btn primary kb-lg" href="#/map">' + icon('map') + tx('home.cta.map') + '</a>' +
-      (stamped.size ? '<button class="btn ghost kb-share-btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>' : '') + '</div></div></section>';
-
-    if (s.ageOk === null) html += ageGate();
-    else if (s.ageOk === false) html += minorNotice();
-
-    html += '<div class="kb-chips-row">' +
-      (s.ageOk === true ? '<a href="#/book" class="kb-stat">' + icon('book') + '<span>' + tx('home.stats.records') + '</span><b>' + s.records.length + '</b></a>' : '') +
-      '<a href="#/book/badges" class="kb-stat">' + icon('star') + '<span>' + tx('home.stats.badges') + '</span><b>' + badges.length + '<small>/' + R.badgeDefs.length + '</small></b></a>' +
-      '<a href="#/learn" class="kb-stat">' + icon('learn') + '<span>' + tx('home.stats.lessons') + '</span><b>' + s.lessons.length + '<small>/' + D.catalog.lessons.length + '</small></b></a></div>';
-
-    html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + guide + '.name') + '</span><p>' + tx('greet.' + guide) + '</p></div></section>';
-
-    const tiles = [['map', '#/map', 'nav.map', 'menu.map.sub', 'red'], ['learn', '#/learn', 'home.learn', 'menu.learn.sub', 'plum']];
-    if (s.ageOk === true) tiles.push(['book', '#/book', 'nav.book', 'menu.book.sub', 'indigo'], ['star', '#/book/db', 'book.tab.db', 'menu.brands.sub', 'teal']);
-    html += '<nav class="kb-menu">' + tiles.map(([ic, href, title, sub, tone]) =>
-      '<a class="kb-tile-card tone-' + tone + '" href="' + href + '"><span class="kb-tile-icon">' + icon(ic) + '</span><b>' + tx(title) + '</b><small>' + (ic === 'learn' ? tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) : tx(sub)) + '</small></a>').join('') + '</nav>';
-
-    html += heading(tx('home.recent'), 'RECENT');
-    const recent = [...s.explored].reverse().slice(0, 8);
-    html += recent.length ? '<div class="kb-seal-row">' + recent.map(id => '<a href="#/pref/' + id + '">' + seal(id) + '</a>').join('') + '</div>'
-      : '<p class="small">' + tx('home.recent.empty') + '</p>';
-
-    const next = D.places.prefectures[daySeed() % D.places.prefectures.length].id;
-    if (next) html += '<a class="panel kb-next" href="#/pref/' + next + '"><span class="kb-eyebrow">' + tx('home.next') + '</span><h3>' + esc(prefName(next)) + '</h3><p>' + tx('pref.' + next + '.desc') + '</p><span class="kb-arrow">›</span></a>';
-
-    html += heading(tx('home.guides'), 'KURABITO') + '<div class="kb-cast">' + CHARS.map(c =>
-      '<div class="kb-cast-card"><div class="kb-cast-art">' + charImg(c) + '</div><div class="kb-cast-info"><span class="tag">' + tx('char.' + c + '.role') + '</span><h3>' + tx('char.' + c + '.name') + '</h3><p>' + tx('char.' + c + '.profile') + '</p></div></div>').join('') + '</div>';
-    html += '<p class="note kb-drink">' + tx('drink.note') + '</p>';
-    return html;
+    const s = S.get(), count = R.stampedPrefs(s).size;
+    const shortcuts = [
+      ['stamps', '#/stamps', tx('stamps.title'), tx('home.progress', count), meter(count, 47)],
+      ['vat', '#/learn', tx('home.learn'), tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length), meter(s.lessons.length, D.catalog.lessons.length)],
+      s.ageOk === false
+        ? ['kura', '#/book/badges', tx('home.badges'), tx('book.count', R.earnedBadges(s).length)]
+        : ['flask', '#/book', tx('book.title'), s.ageOk ? tx('journal.total', s.records.length) : tx('journal.hint')]
+    ];
+    return '<section class="cover"><picture><source media="(max-width:620px)" srcset="assets/journey/morning.webp">' + art('dawn') + '</picture><div class="cover-copy">' +
+      '<h1>' + tx('cover.line1') + '<br>' + tx('cover.line2') + '</h1>' +
+      '<p>' + tx('cover.body') + '</p><a class="btn primary" href="#/map">' + icon('map') + tx('home.cta.map') + icon('arrow') + '</a></div></section>' +
+      '<div class="shortcuts">' + shortcuts.map(([asset, href, title, text, bar]) =>
+        '<a href="' + href + '">' + art(asset) + '<div><h2>' + title + '</h2><small>' + text + '</small>' + (bar || '') + '</div>' + icon('next') + '</a>').join('') + '</div>' +
+      '<div class="section areas-title"><h2>' + icon('pin') + tx('areas.title') + '</h2><a href="#/map">' + tx('areas.all') + icon('next') + '</a></div>' +
+      '<div class="areas">' + R.regionProgress(s).map(r =>
+        '<a href="#/region/' + r.id + '">' + art(r.id) + '<div><h3>' + regionName(r.id) + '</h3><small>' + icon('stamp') + r.done + ' / ' + r.total + '</small></div></a>').join('') + '</div>' +
+      '<p class="note kb-drink">' + tx('drink.note') + '</p>';
   }
 
-  /* ---------- Map ---------- */
+  function chips(region, stamped) {
+    return '<div class="kb-chips">' + R.prefsOf(region).map(id =>
+      '<a href="#/pref/' + id + '" class="kb-chip' + (stamped.has(id) ? ' on' : '') + '">' +
+      (stamped.has(id) ? icon('check') : '') + esc(prefName(id)) + '</a>').join('') + '</div>';
+  }
+
+  function region(id) {
+    if (!D.places.regions.includes(id)) return notFound();
+    const s = S.get(), st = R.stampedPrefs(s);
+    return back('#/', tx('areas.title')) +
+      '<section class="scenery">' + art(id) + '<div><small>' + tx('region.' + id + '.tag') + '</small><h1>' + regionName(id) + '</h1></div></section>' +
+      '<p class="intro">' + tx('region.' + id + '.desc') + '</p>' +
+      heading(tx('areas.choose'), '') + '<div class="places">' + R.prefsOf(id).map(p =>
+        '<a class="panel" href="#/pref/' + p + '">' + (st.has(p) ? seal(p) : art('kura')) +
+        '<div><h3>' + esc(prefName(p)) + '</h3><small>' + tx(st.has(p) ? 'map.legend.done' : 'areas.read') + '</small></div>' + icon('next') + '</a>').join('') + '</div>';
+  }
+
+  function stamps() {
+    const s = S.get(), st = R.stampedPrefs(s);
+    return heading(tx('stamps.title'), 'STAMP BOOK') + '<div class="summary panel">' + art('stamps') +
+      '<div><h3>' + tx('home.progress', st.size) + '</h3>' + meter(st.size, 47) +
+      '<a class="kb-link" href="#/book/badges">' + tx('home.stats.badges') + ' · ' + R.earnedBadges(s).length + icon('next') + '</a></div>' +
+      (st.size ? share() : '') + '</div><p class="small">' + tx('stamps.help') + '</p>' +
+      R.regionProgress(s).map(r => '<section class="stamp-page"><h3>' + regionName(r.id) + ' <small>' + r.done + ' / ' + r.total + '</small></h3>' +
+        '<div class="seals">' + R.prefsOf(r.id).map(id => '<a href="#/pref/' + id + '">' + seal(id, st.has(id) ? '' : 'empty') + '</a>').join('') + '</div></section>').join('');
+  }
+
   function map() {
     const s = S.get(), stamped = R.stampedPrefs(s);
-    let html = heading(tx('map.title'), t('map.sub')) + '<div class="kb-map-top"><p class="small">' + tx('map.help') + '</p>' +
-      (stamped.size ? '<button class="btn kb-share-btn" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button>' : '') + '</div>';
-    html += '<div class="kb-map-wrap">' + japanMap(stamped) + '<div class="kb-legend"><span><i class="on"></i>' + tx('map.legend.done') + '</span><span><i></i>' + tx('map.legend.todo') + '</span><b>' + tx('home.progress', stamped.size) + '</b></div></div>';
-    html += '<div class="kb-regions">' + R.regionProgress(s).map(r =>
-      '<section class="panel kb-region r-' + r.id + '"><div class="kb-region-head"><h3>' + tx('region.' + r.id + '.name') + ' <small>' + tx('region.' + r.id + '.tag') + '</small></h3><b>' + tx('map.region.progress', r.done, r.total) + '</b></div>' +
-      '<div class="meter"><i style="width:' + r.done / r.total * 100 + '%"></i></div><p class="small">' + tx('region.' + r.id + '.desc') + '</p>' +
-      '<div class="kb-chips">' + R.prefsOf(r.id).map(p => '<a href="#/pref/' + p + '" class="kb-chip' + (stamped.has(p) ? ' on' : '') + '">' + esc(prefName(p)) + '</a>').join('') + '</div></section>').join('') + '</div>';
-    return html;
+    return heading(tx('map.title'), t('map.sub')) + '<p class="small">' + tx('map.help') + '</p>' +
+      '<div class="atlas"><div class="kb-map-wrap panel">' + japanMap(stamped) +
+      '<div class="kb-legend"><span><i></i>' + tx('map.legend.done') + '</span><b>' + tx('home.progress', stamped.size) + '</b></div>' +
+      '<div class="row"><a href="#/stamps" class="btn">' + icon('stamp') + tx('stamps.title') + '</a>' + (stamped.size ? share() : '') + '</div></div>' +
+      '<div class="kb-regions">' + R.regionProgress(s).map(r =>
+        '<section class="panel kb-region"><a href="#/region/' + r.id + '">' + art(r.id) + '<h3>' + regionName(r.id) + '</h3><small>' + r.done + ' / ' + r.total + '</small>' + icon('next') + '</a>' +
+        chips(r.id, stamped) + '</section>').join('') + '</div></div>';
   }
 
-  /* ---------- Prefecture ---------- */
   function pref(id) {
     const p = D.places.prefectures.find(x => x.id === id);
     if (!p) return notFound();
-    const s = S.get(), studied = R.stampedPrefs(s).has(id), guide = D.catalog.regionGuide[p.region];
+    const s = S.get(), stamped = R.stampedPrefs(s), studied = stamped.has(id);
     const mine = sortedRecords(s).filter(r => r.pref === id);
-    let html = '<a class="kb-back" href="#/map">' + icon('back') + tx('nav.back') + '</a>';
-    html += '<section class="kb-pref-head r-' + p.region + '"><div>' + (studied ? seal(id, 'big') : '<span class="kb-seal big empty"><span>' + esc(prefName(id)) + '</span></span>') + '</div>' +
-      '<div><small>' + tx('region.' + p.region + '.name') + '・' + tx('region.' + p.region + '.tag') + '</small><h1>' + esc(prefName(id)) + '</h1>' +
-      '<p>' + (studied ? tx('explore.done') : tx('map.legend.todo')) + '</p></div></section>';
-    html += '<section class="kb-talk"><div class="kb-talk-art">' + charImg(guide) + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('pref.feature') + '</span><p>' + tx('pref.' + id + '.desc') + '</p></div></section>';
-    html += '<p class="small">' + tx('explore.help') + '</p><button class="btn primary kb-wide" data-action="explore" data-id="' + id + '"' + (studied ? ' disabled' : '') + '>' + tx(studied ? 'explore.done' : 'explore.complete') + '</button>';
+    let html = back('#/region/' + p.region, regionName(p.region)) +
+      '<section class="scenery">' + art(p.region) + '<div><small>' + regionName(p.region) + ' · ' + tx('region.' + p.region + '.tag') + '</small><h1>' + esc(prefName(id)) + '</h1></div></section>' +
+      '<section class="panel reading"><div><h3>' + tx('pref.feature') + '</h3><p>' + tx('pref.' + id + '.desc') + '</p></div>' +
+      seal(id, studied ? 'big' : 'big empty') + '</section>' +
+      (studied ? '<a class="btn kb-wide" href="#/stamps">' + icon('check') + tx('explore.done') + icon('next') + '</a>' :
+        '<button class="btn primary kb-wide" data-action="explore" data-id="' + id + '">' + icon('stamp') + tx('explore.complete') + '</button>') +
+      heading(tx('areas.others', t('region.' + p.region + '.name')), '') + chips(p.region, stamped);
     if (s.ageOk === true) {
-      html += '<a class="btn secondary kb-wide" href="#/record?pref=' + id + '">' + icon('record') + ' ' + tx('pref.record') + '</a>';
-      if (root.KB_CLOUD && root.KB_CLOUD.enabled) html += heading(tx('pref.brands'), 'BRANDS') + '<div id="prefDb" aria-live="polite">' + prefDbList() + '</div>';
-      html += heading(tx('pref.mine'), 'NOTES') + (mine.length ? mine.map(recordCard).join('') : '<p class="small">' + tx('pref.mine.empty') + '</p>');
+      html += heading(tx('pref.mine'), 'NOTES') +
+        '<a class="btn kb-wide" href="#/record?pref=' + id + '">' + icon('plus') + tx('pref.record') + '</a>' +
+        mine.map(recordCard).join('');
+      if (root.KB_CLOUD.enabled) html += heading(tx('pref.brands'), 'BRANDS') + '<div id="prefDb" aria-live="polite">' + prefDbList() + '</div>';
+    } else if (s.ageOk === null) {
+      html += '<a class="btn kb-wide" data-action="db-pref" data-id="' + id + '" href="#/book/db">' + tx('pref.catalog') + icon('next') + '</a>';
     }
     return html;
   }
 
   /* ---------- Brand & record cards ---------- */
   function recordCard(r) {
-    return '<a class="card kb-record" href="#/edit/' + esc(r.id) + '"><div class="kb-record-bottle">' + bottleFor(r, 'r-' + r.id) + '</div><div class="pad">' +
-      '<div class="kb-record-top"><span class="tag">' + esc(prefName(r.pref)) + '</span>' + (r.grade !== 'unknown' ? '<span class="tag">' + tx('grade.' + r.grade) + '</span>' : '') + (!r.brand ? '<span class="tag soft">' + tx('book.custom') + '</span>' : '') + '<time>' + esc(fmtDate(r.date)) + '</time></div>' +
+    return '<a class="card kb-record" href="#/edit/' + encodeURIComponent(r.id) + '"><div class="kb-record-bottle">' + bottleFor(r, 'r-' + r.id) + '</div><div class="pad">' +
+      '<div class="kb-record-top"><span class="tag">' + esc(prefName(r.pref)) + '</span>' + (r.grade !== 'unknown' ? '<span class="tag">' + tx('grade.' + r.grade) + '</span>' : '') + '<time>' + esc(fmtDate(r.date)) + '</time></div>' +
       '<h3>' + esc(brandLabel(r)) + '</h3>' + stars(r.rating, t('record.rating')) + tasteBars(r.taste) +
-      (r.place ? '<p class="small">📍 ' + esc(r.place) + '</p>' : '') + (r.memo ? '<p class="kb-memo">' + esc(r.memo) + '</p>' : '') + '</div></a>';
+      (r.place ? '<p class="small">' + icon('pin') + ' ' + esc(r.place) + '</p>' : '') + (r.memo ? '<p class="kb-memo">' + esc(r.memo) + '</p>' : '') + '</div></a>';
   }
 
   /* ---------- Record form ---------- */
@@ -147,7 +147,7 @@
   function brandDbResults() {
     const head = '<p class="kb-picklist-head">' + tx('record.db.head') + '</p>';
     if (!draft || !draft.search.trim()) return head + '<p class="small kb-pad">' + tx('record.db.hint') + '</p>';
-    if (brandDb.status === 'loading') return head + '<p class="small kb-pad">' + tx('db.loading') + '</p>';
+    if (brandDb.q !== draft.search.trim() || brandDb.status === 'loading') return head + '<p class="small kb-pad">' + tx('db.loading') + '</p>';
     if (brandDb.status === 'error') return head + '<p class="small kb-pad">' + tx('db.error') + '</p>';
     if (!brandDb.rows.length) return head + '<p class="small kb-pad">' + tx('db.none') + '</p>';
     return head + brandDb.rows.map(b => { const cups = cupsOf(b); return '<button type="button" class="kb-pick' + (cups ? ' done' : '') + '" data-action="pick-db" data-name="' + esc(b.name) + '" data-pref="' + esc(b.pref) + '"><b>' + esc(b.name) + (cups ? '<em class="kb-done-badge">' + tx('db.recorded', cups) + '</em>' : '') + '</b><span>' + esc(b.brewery) + '・' + esc(prefName(b.pref)) + (b.city ? '・' + esc(b.city) : '') + '</span></button>'; }).join('') +
@@ -207,9 +207,11 @@
   function book(tab) {
     const s = S.get();
     if (s.ageOk !== true && tab !== 'badges') return heading(tx('book.title'), t('book.sub')) + (s.ageOk === null ? ageGate() : minorNotice());
-    let html = heading(tx('book.title'), t('book.sub'));
+    let html = tab === 'badges'
+      ? back('#/stamps', tx('stamps.title')) + heading(tx('home.badges'), 'TITLES')
+      : heading(tx('book.title'), t('book.sub'));
     const tabs = s.ageOk === true ? [['', 'records'], ['db', 'db'], ['badges', 'badges']] : [['badges', 'badges']];
-    html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + tabs.map(([path, id]) =>
+    if (tab !== 'badges') html += '<nav class="kb-tabs" aria-label="' + tx('book.title') + '">' + tabs.map(([path, id]) =>
       '<a href="#/book' + (path ? '/' + path : '') + '" class="' + ((tab || '') === path ? 'active' : '') + '">' + tx('book.tab.' + id) + '</a>').join('') + '</nav>';
     if (tab === 'db') {
       html += '<p class="small">' + tx('db.help') + '</p>';
@@ -223,7 +225,8 @@
       html += '<div class="kb-badges">' + R.badgeDefs.map(b => { const x = badgeText(b.id), on = earned.has(b.id); return '<div class="kb-badge' + (on ? ' on' : '') + '"><span class="kb-badge-mark">' + (on ? '★' : '☆') + '</span><b>' + esc(x.name) + '</b><small>' + esc(on ? x.desc : t('book.badge.locked') + '・' + x.desc) + '</small></div>'; }).join('') + '</div>';
     } else {
       const rows = sortedRecords(s);
-      html += '<p class="small">' + tx('book.count', rows.length) + '</p>' + (rows.length ? rows.map(recordCard).join('') : '<p class="empty">' + tx('book.records.empty') + '</p>');
+      html += '<a class="btn primary kb-wide" href="#/record">' + icon('plus') + tx('pref.record') + '</a>';
+      html += '<p class="small">' + tx('book.count', rows.length) + '</p>' + (rows.length ? rows.map(recordCard).join('') : '<p class="empty">' + art('flask') + tx('book.records.empty') + '</p>');
     }
     return html;
   }
@@ -242,7 +245,7 @@
       (cups ? '<span class="kb-done-badge">' + tx('db.recorded', cups) + '</span>' : '') +
       '<p>' + esc(b.brewery) + '<span>' + esc(where) + '</span></p>' + (b.description ? '<p class="small">' + esc(b.description) + '</p>' : '') + '</div>' +
       '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx(cups ? 'db.record.again' : 'book.brand.record') + '</a>' : '') +
-      (b.url ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + '</div></article>';
+      (/^https?:\/\//i.test(b.url) ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + '</div></article>';
   }
   // Brands of one prefecture on its page, filled in by app.js (searchPrefDb).
   const prefDb = { pref: '', rows: [], count: 0, status: 'idle' };
@@ -267,8 +270,13 @@
   /* ---------- Learn ---------- */
   function learn() {
     const s = S.get();
-    return heading(tx('learn.title'), t('learn.sub')) + '<p class="small">' + tx('learn.help') + '</p>' + D.catalog.lessons.map((l, i) =>
-      '<a class="card chapter" href="#/lesson/' + i + '"><div class="thumb"><div class="art-frame">' + charImg(l.guide) + '</div></div><div class="copy"><span class="num">' + tx('learn.chapter', String(i + 1).padStart(2, '0')) + '</span><h3>' + tx('lesson.' + i + '.title') + '</h3><p>' + tx('lesson.' + i + '.sub') + '</p></div><div class="mark">' + (s.lessons.includes(i) ? tx('learn.done') : '›') + '</div></a>').join('');
+    return heading(tx('learn.title'), t('learn.sub')) + '<div class="panel summary">' + art('vat') + '<div><h3>' +
+      tx('home.learn.progress', s.lessons.length, D.catalog.lessons.length) + '</h3>' + meter(s.lessons.length, D.catalog.lessons.length) +
+      '<p class="small">' + tx('learn.help') + '</p></div></div><div class="chapters">' + D.catalog.lessons.map((l, i) =>
+      '<a class="card chapter" href="#/lesson/' + i + '"><div class="thumb"><div class="art-frame">' + charImg(l.guide) + '</div></div><div class="copy"><span class="num">' + tx('learn.chapter', String(i + 1).padStart(2, '0')) + '</span><h3>' + tx('lesson.' + i + '.title') + '</h3><p>' + tx('lesson.' + i + '.sub') + '</p></div><div class="mark">' + (s.lessons.includes(i) ? tx('learn.done') : icon('next')) + '</div></a>').join('') + '</div>' +
+      heading(tx('home.guides'), 'KURABITO') + '<div class="cast">' + CHARS.map(c =>
+        '<article class="panel"><div class="thumb">' + charImg(c) + '</div><div><small>' + tx('char.' + c + '.role') + '</small><h3>' +
+        tx('char.' + c + '.name') + '</h3><p>' + tx('char.' + c + '.profile') + '</p></div></article>').join('') + '</div>';
   }
 
   // Story lines for a lesson: narration, explanation, the guide's comment, the cast's dialogue, then the quiz.
@@ -329,14 +337,14 @@
       '<section class="panel"><h3>' + tx('settings.language') + '</h3><div class="row">' + I.langs.map(l => '<button class="btn' + (I.lang === l ? ' primary' : '') + '" data-action="lang" data-id="' + l + '" aria-pressed="' + (I.lang === l) + '">' + esc(I.name(l)) + '</button>').join('') + '</div></section>' +
       '<section class="panel"><h3>' + tx('settings.data') + '</h3><p class="small">' + tx('settings.data.help') + '</p><div class="row">' +
       '<button class="btn" data-action="export">' + tx('settings.export') + '</button>' +
-      '<label class="btn kb-file">' + tx('settings.import') + '<input type="file" accept="application/json,.json" data-action="import" hidden></label>' +
+      '<label class="btn kb-file">' + tx('settings.import') + '<input type="file" accept="application/json,.json" data-action="import" class="sr"></label>' +
       '<button class="btn secondary" data-action="undo"' + (S.hasBackup() ? '' : ' disabled') + '>' + tx('settings.undo') + '</button>' +
       '<button class="btn secondary kb-danger" data-action="reset">' + tx('settings.reset') + '</button>' +
       '<button class="btn secondary kb-danger" data-action="purge">' + tx('settings.purge') + '</button></div>' +
       (s.ageOk !== null ? '<div class="row kb-gap"><button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div>' : '') + '</section>' +
-      '<section class="panel"><h3>' + tx('settings.cloud') + '</h3><p class="small" data-cloud-status aria-live="polite">' + tx(root.KB_CLOUD && root.KB_CLOUD.enabled ? 'settings.cloud.checking' : 'settings.cloud.off') + '</p></section>' +
+      '<section class="panel"><h3>' + tx('settings.cloud') + '</h3><p class="small" data-cloud-status aria-live="polite">' + tx(root.KB_CLOUD.onlineCatalog ? 'settings.cloud.checking' : 'settings.cloud.off') + '</p></section>' +
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
-      '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a></p>' +
+      '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a> <a class="btn secondary" href="support.html">' + tx('settings.support') + '</a></p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
       '<li><a href="https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-04.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
       '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +
@@ -350,14 +358,16 @@
     const { reaction, badges } = result;
     const name = prefName(reaction.pref), regionName = t('region.' + reaction.region + '.name');
     const line = t('react.' + reaction.kind + '.' + reaction.guide, name, regionName, t('pref.' + reaction.pref + '.desc'));
+    const next = R.suggestPref(S.get(), daySeed());
     return '<div class="kb-modal" role="dialog" aria-modal="true" aria-labelledby="stampTitle"><div class="kb-modal-card">' +
-      '<div class="kb-stamp-anim">' + seal(reaction.pref, 'big press') + '</div>' +
+      '<button class="dismiss" aria-label="' + tx('common.close') + '" data-action="close-modal">×</button><div class="kb-stamp-anim">' + seal(reaction.pref, 'big press') + '</div>' +
       '<h2 id="stampTitle">' + tx('stamp.new') + '</h2><p class="kb-stamp-brand">' + esc(name) + '</p>' +
       '<div class="kb-talk compact"><div class="kb-talk-art">' + charImg(reaction.guide, 'joy') + '</div><div class="kb-talk-box"><span class="kb-name">' + tx('char.' + reaction.guide + '.name') + '</span><p>' + esc(line) + '</p></div></div>' +
       (badges.length ? '<div class="kb-new-badges"><h3>' + tx('stamp.badges') + '</h3>' + badges.map(id => { const x = badgeText(id); return '<div class="kb-badge on"><span class="kb-badge-mark">★</span><b>' + esc(x.name) + '</b><small>' + esc(x.desc) + '</small></div>'; }).join('') + '</div>' : '') +
-      '<div class="row kb-modal-actions"><button class="btn secondary" data-action="share" data-kind="map">' + icon('share') + tx('share.button') + '</button><button class="btn primary" data-action="close-modal">' + tx('stamp.close') + '</button></div>' +
+      '<div class="row kb-modal-actions"><a class="btn" href="#/stamps">' + tx('stamps.title') + '</a>' +
+      (next ? '<a class="btn primary" href="#/pref/' + next + '">' + tx('stamps.next', prefName(next)) + icon('arrow') + '</a>' : share()) + '</div>' +
       '</div></div>';
   }
 
-  root.KB_VIEWS = Object.freeze({ title, home, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandDbResults, brandDb, brandStep, dbList, dbState, prefDbList, prefDb, getDraft, resetDraft: () => { draft = null; }, lessonState, lessonLines, choose, badgeText });
+  root.KB_VIEWS = Object.freeze({ home, region, stamps, map, pref, record, book, learn, lesson, settings, notFound, stampModal, brandDbResults, brandDb, brandStep, dbList, dbState, prefDbList, prefDb, getDraft, resetDraft: () => { draft = null; }, lessonState, lessonLines, choose, badgeText });
 })(window);
