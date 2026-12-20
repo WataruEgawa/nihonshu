@@ -1,4 +1,4 @@
-/* 醸し日和 game rules: save shape, stamps, titles and guide reactions.
+/* 酒蔵紀行 game rules: save shape, stamps, titles and guide reactions.
    Pure functions with no DOM or storage access, so they run in the browser and in node tests. */
 (function (root) {
   'use strict';

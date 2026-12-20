@@ -15,7 +15,7 @@ Age ratings: https://developer.apple.com/jp/help/app-store-connect/reference/app
 - Verify that privacy.html has the final verified operator contact and support URL; verify deployed URL and that network provider handling and data retention are correct. Complete App Privacy and required-reason API/SDK privacy manifests based on the actual native build.
 - Complete the age rating questionnaire truthfully (frequent alcohol references may result in 18+ on current OS versions). Japan's 20+ recording gate is separate from the Apple rating. Review all existing copy and gameplay for inadvertent drinking incentives.
 - Audit artwork, brand marks, names, sources and licenses; no affiliation claims. Ensure any links are valid and app metadata/screenshots accurately depict the submitted native build.
-- App Review notes: explain the education/retrospective journal purpose, age gate, device-only records, offline lesson and journal, and database search network dependency. Provide access to all features and no pending placeholder screens.
+- App Review notes: explain the education/retrospective journal purpose, age gate, device-only records, offline lesson and journal, and optional online search with local fallback. Provide access to all features and no pending placeholder screens.
 - App Store Connect account, signing, support contact, privacy disclosures, age rating, device testing and submission remain manual/owner verified. No approval guarantee.
 
 ## Google Play specific release gates

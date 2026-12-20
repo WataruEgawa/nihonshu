@@ -65,7 +65,7 @@
   function onLifecycle({ background, back }) {
     if (!native || !plugins.App) return;
     plugins.App.addListener('appStateChange', ({ isActive }) => { if (!isActive) background?.(); }).catch(() => {});
-    if (name === 'android') plugins.App.addListener('backButton', () => back?.()).catch(() => {});
+    if (name === 'android') plugins.App.addListener('backButton', event => back?.(event)).catch(() => {});
   }
   async function shareFile({ filename, blob, text, title }) {
     if (!native || !plugins.Share || !plugins.Filesystem) throw Error('Native sharing unavailable');

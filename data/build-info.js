@@ -1,5 +1,4 @@
-/* Replaced in public/ by build.mjs with the version, the character art that was imported
-   and the Supabase connection (SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY environment variables). */
+/* Replaced with release metadata and the local brand index by build.mjs. */
 window.KB_VERSION = 'dev';
-window.KB_ASSETS = { characters: {} };
+window.KB_BRANDS = [];
 window.KB_SUPABASE = null;

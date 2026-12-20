@@ -20,12 +20,15 @@
     new URLSearchParams(qs || '').forEach((v, k) => { query[k] = v; });
     return { name: parts[0] || 'home', arg: parts[1] || '', query };
   }
-  const TABS = [['home', '#/', 'home'], ['map', '#/map', 'map'], ['record', '#/record', 'record'], ['book', '#/book', 'book'], ['learn', '#/learn', 'learn']];
-  const tabOf = name => ({ pref: 'map', edit: 'book', lesson: 'learn' })[name] || name;
+  const TABS = [['home', '#/', 'home'], ['map', '#/map', 'map'], ['stamps', '#/stamps', 'stamp'], ['learn', '#/learn', 'learn'], ['book', '#/book', 'book']];
+  const tabOf = route => route.name === 'book' && route.arg === 'badges' ? 'stamps' :
+    ({ pref: 'map', region: 'map', edit: 'book', record: 'book', lesson: 'learn' })[route.name] || route.name;
 
   function baseView(route) {
     switch (route.name) {
       case 'home': return V.home();
+      case 'region': return V.region(route.arg);
+      case 'stamps': return V.stamps();
       case 'map': return V.map();
       case 'pref': return V.pref(route.arg);
       case 'record': return V.record(route.query, null);
@@ -39,20 +42,23 @@
   }
 
   function chrome(route) {
-    const stamped = R.stampedPrefs(S.get()).size;
-    header.innerHTML = '<a class="brand" href="#/"><div class="seal">醸</div><div><b>' + tx('app.title') + '</b><small>KAMOSHI BIYORI</small></div></a>' +
-      '<div class="kb-head-right"><span class="progress">' + stamped + ' / 47</span><a class="kb-head-btn" href="#/settings" aria-label="' + tx('nav.settings') + '">' + icon('settings') + '</a></div>';
-    const active = tabOf(route.name);
-    nav.innerHTML = TABS.filter(([id]) => S.get().ageOk === true || !['record', 'book'].includes(id)).map(([id, href, ic]) => '<a href="' + href + '" class="' + (active === id ? 'active' : '') + (id === 'record' ? ' kb-nav-record' : '') + '"' + (active === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + tx('nav.' + id) + '</span></a>').join('');
+    const active = tabOf(route), canOpen = S.get().ageOk !== false;
+    header.querySelector('.brand').setAttribute('aria-label', t('app.title'));
+    doc.getElementById('tools').innerHTML = (canOpen ? '<a class="btn primary add" href="#/record">' + icon('plus') + tx('nav.record') + '</a>' : '') +
+      '<a class="settings" href="#/settings" aria-label="' + tx('nav.settings') + '">' + icon('settings') + '</a>';
+    nav.innerHTML = TABS.filter(([id]) => canOpen || id !== 'book').map(([id, href, ic]) =>
+      '<a href="' + href + '"' + (active === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + tx('nav.' + id) + '</span></a>').join('');
+    app.dataset.view = route.name;
     nav.setAttribute('aria-label', t('app.title'));
     doc.body.classList.toggle('story-mode', route.name === 'lesson');
-    doc.body.classList.remove('kb-title-mode');
     doc.title = t('app.title') + '｜' + t('app.tagline');
   }
 
   let lastKey = '';
   function render({ keepScroll = false } = {}) {
     const route = parse();
+    if (route.name !== 'book') clearTimeout(dbTimer);
+    if (route.name !== 'record' && route.name !== 'edit') clearTimeout(brandDbTimer);
     const key = route.name + '/' + route.arg + '?' + JSON.stringify(route.query);
     const y = root.scrollY;
     chrome(route);
@@ -60,6 +66,7 @@
     if (key !== lastKey && !keepScroll) { root.scrollTo(0, 0); if (route.name !== 'home') { const h = app.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
     else root.scrollTo(0, y);
     lastKey = key;
+    if (doc.getElementById('brandDbResults') && V.getDraft()?.search) searchBrandDb();
     if (route.name === 'settings') showCloudStatus();
     if (S.get().ageOk === true && route.name === 'book' && route.arg === 'db') searchDb();
     if (S.get().ageOk === true && route.name === 'pref') searchPrefDb(route.arg);
@@ -87,14 +94,16 @@
   function searchDb({ more = false, force = false } = {}) {
     const C = root.KB_CLOUD, st = V.dbState;
     if (!C || !C.enabled) return;
+    if (S.get().ageOk !== true) return;
     const key = st.q.trim() + '|' + st.area;
     if (!more && !force && key === st.key && st.status !== 'error') return;
     const seq = ++dbSeq, offset = more ? st.rows.length : 0;
     if (!more) { st.key = key; st.rows = []; st.count = 0; }
     st.status = 'loading';
     drawDb();
-    C.searchBrands({ q: st.q, prefs: areaPrefs(st.area), offset }).then(({ rows, count }) => {
+    C.searchBrands({ q: st.q, prefs: areaPrefs(st.area), offset, offline: more && st.offline }).then(({ rows, count, offline }) => {
       if (seq !== dbSeq) return;
+      st.offline = offline;
       st.rows = more ? st.rows.concat(rows) : rows;
       st.count = count;
       st.status = 'done';
@@ -109,19 +118,9 @@
   // Supabase connection status on the settings screen (game/cloud.js).
   function showCloudStatus() {
     const C = root.KB_CLOUD;
-    if (!C || !C.enabled) return;
+    if (!C?.onlineCatalog) return;
     C.check().then(state => { const el = app.querySelector('[data-cloud-status]'); if (el) el.textContent = t('settings.cloud.' + state); });
   }
-
-  // Title screen once per browser session, inserted through the shared AI HEART view hook.
-  const TITLE_KEY = 'kamoshi-title-seen';
-  const titleSeen = () => { try { return root.sessionStorage.getItem(TITLE_KEY) === '1'; } catch (_) { return true; } };
-  const markTitleSeen = () => { try { root.sessionStorage.setItem(TITLE_KEY, '1'); } catch (_) { } };
-  hooks.use('view', 'title-screen', (next, route) => {
-    if (route.name !== 'home' || titleSeen()) return next(route);
-    doc.body.classList.add('kb-title-mode');
-    return V.title();
-  });
 
   /* ---------- Feedback ---------- */
   function toast(msg) {
@@ -143,7 +142,14 @@
   }
   function closeModal() {
     const m = doc.querySelector('.kb-modal');
-    if (m) m.remove();
+    if (m?.classList.contains('kb-share-sheet')) {
+      m.querySelector('[data-share="close"]').click();
+      return;
+    }
+    if (m) {
+      m.remove();
+      app.querySelector('.reading + .btn')?.focus({ preventScroll: true });
+    }
     doc.body.classList.remove('kb-modal-open');
   }
 
@@ -155,7 +161,7 @@
     if (el.name.startsWith('taste.')) { d.taste[el.name.slice(6)] = Number(el.value); el.setAttribute('aria-valuetext', el.value); }
     else if (el.name === 'rating') d.rating = Number(el.value);
     else if (el.name in d) d[el.name] = el.value;
-    if (el.name === 'search' && live) { clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
+    if (el.name === 'search' && live) { drawBrandDb(); clearTimeout(brandDbTimer); brandDbTimer = setTimeout(searchBrandDb, 300); }
   }
   // Brand search on the record form also looks in the shared database.
   let brandDbTimer = null, brandDbSeq = 0;
@@ -163,8 +169,9 @@
   function searchBrandDb() {
     const C = root.KB_CLOUD, d = V.getDraft(), st = V.brandDb;
     if (!C || !C.enabled || !d) return;
+    if (S.get().ageOk !== true) return;
     const q = d.search.trim();
-    if (!q) { st.q = ''; st.rows = []; st.status = 'idle'; drawBrandDb(); return; }
+    if (!q) { brandDbSeq++; st.q = ''; st.rows = []; st.status = 'idle'; drawBrandDb(); return; }
     if (q === st.q && st.status === 'done') { drawBrandDb(); return; }
     const seq = ++brandDbSeq;
     st.q = q; st.status = 'loading'; drawBrandDb();
@@ -206,13 +213,13 @@
   async function exportData() {
     const blob = new Blob([S.exportText()], { type: 'application/json' });
     if (root.KB_PLATFORM?.native) {
-      try { await root.KB_PLATFORM.shareFile({ filename: 'kamoshi-biyori-backup.json', blob, title: t('settings.export') }); }
+      try { await root.KB_PLATFORM.shareFile({ filename: 'sakagura-kiko-backup.json', blob, title: t('settings.export') }); }
       catch (_) { toast(t('settings.export.error')); }
       return;
     }
     const a = doc.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'kamoshi-biyori-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'sakagura-kiko-' + new Date().toISOString().slice(0, 10) + '.json';
     doc.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -247,11 +254,11 @@
       }
     },
     age: el => S.update(s => { s.ageOk = el.dataset.value === 'yes'; }, 'age'),
-    'age-reset': () => S.update(s => { s.ageOk = null; }, 'age'),
+    'age-reset': () => { V.resetDraft(); S.update(s => { s.ageOk = null; }, 'age'); },
     'pick-brand': el => { const d = V.getDraft(); d.brand = el.dataset.id; d.custom = false; redrawBrandStep(); },
     'pick-db': el => { const d = V.getDraft(); d.brand = null; d.custom = true; d.name = el.dataset.name; d.pref = el.dataset.pref; redrawBrandStep(); },
     unpick: () => { const d = V.getDraft(); d.brand = null; redrawBrandStep(); },
-    custom: () => { const d = V.getDraft(); d.custom = true; d.brand = null; redrawBrandStep(); },
+    custom: () => { const d = V.getDraft(); if (!d.name) d.name = d.search.trim().slice(0, R.LIMITS.name); d.custom = true; d.brand = null; redrawBrandStep(); },
     uncustom: () => { const d = V.getDraft(); d.custom = false; redrawBrandStep(); searchBrandDb(); },
     'delete-record': el => {
       if (S.get().ageOk !== true) return;
@@ -267,14 +274,13 @@
     lang: el => { if (I.set(el.dataset.id)) render({ keepScroll: true }); },
     export: exportData,
     undo: () => { toast(S.undo() ? t('settings.undo.done') : t('settings.undo.none')); render({ keepScroll: true }); },
-    reset: () => { if (root.confirm(t('settings.reset.confirm'))) { S.reset(); toast(t('settings.reset.done')); render({ keepScroll: true }); } },
+    reset: () => { if (root.confirm(t('settings.reset.confirm'))) { V.resetDraft(); S.reset(); toast(t('settings.reset.done')); render({ keepScroll: true }); } },
     'close-modal': () => closeModal(),
-    start: () => { markTitleSeen(); render(); },
     share: el => {
       const rec = el.dataset.id ? S.get().records.find(r => r.id === el.dataset.id) : null;
+      closeModal();
       root.KB_SHARE.share(el.dataset.kind || 'map', rec);
     },
-    'start-to': () => markTitleSeen(),
     'db-more': () => searchDb({ more: true }),
     'db-pref': el => { V.dbState.q = ''; V.dbState.area = el.dataset.id; },
     'db-retry': () => searchDb({ force: true })
@@ -305,7 +311,18 @@
   doc.addEventListener('submit', e => {
     if (e.target.id === 'recordForm') { e.preventDefault(); submitRecord(e.target); }
   });
-  doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  doc.addEventListener('keydown', e => {
+    const modal = doc.querySelector('.kb-modal');
+    if (!modal) return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key !== 'Tab') return;
+    const buttons = [...modal.querySelectorAll('button, a')];
+    const first = buttons[0], last = buttons.at(-1);
+    if (doc.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
   // Missing character art falls back to the stand image, then to a monogram.
   doc.addEventListener('error', e => {
     const img = e.target;
@@ -319,16 +336,9 @@
     img.replaceWith(span);
   }, true);
 
-  let afterNav = null;
-  function navigateThen(hash, fn) {
-    if (root.location.hash === hash) { render(); fn(); return; }
-    afterNav = fn;
-    root.location.hash = hash;
-  }
   root.addEventListener('hashchange', () => {
     closeModal();
     render();
-    if (afterNav) { const fn = afterNav; afterNav = null; fn(); }
   });
 
   /* ---------- Boot ---------- */
@@ -349,8 +359,9 @@
     if (!S.storageOk()) toast(t('settings.storage.error'));
     P?.onLifecycle({
       background: () => P.flush(),
-      back: () => {
+      back: ({ canGoBack } = {}) => {
         if (doc.querySelector('.kb-modal')) closeModal();
+        else if (canGoBack && parse().name !== 'home') root.history.back();
         else if (parse().name !== 'home') root.location.hash = '#/';
         else root.Capacitor?.Plugins?.App?.exitApp().catch(() => {});
       }
