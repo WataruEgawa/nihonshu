@@ -362,3 +362,8 @@ input[type=range] {margin:0;padding:0;accent-color:var(--red)}
   .weekly.gate .btn {padding-inline:6px;font-size:.77rem}
   .weekly-head small {font-size:.65rem}
 }
+
+/* Affiliate buy links (ui/views.js buyLinks). Always marked as advertising. */
+.kb-buy {display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.weekly .kb-buy {margin-top:10px}
+.kb-pr {font-size:.7rem;font-weight:700;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px}

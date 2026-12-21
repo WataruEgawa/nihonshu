@@ -216,5 +216,11 @@
   "stamps.next": "次は{0}へ",
   "journal.hint": "銘柄検索と記録",
   "journal.total": "記録 {0} 件・銘柄検索",
-  "pref.catalog": "銘柄を見る（20歳以上）"
+  "pref.catalog": "銘柄を見る（20歳以上）",
+  "shop.pr": "PR",
+  "shop.pr.help": "アフィリエイトリンクです。購入されると運営者に紹介料が入ります",
+  "shop.rakuten": "楽天市場で探す",
+  "shop.amazon": "Amazonで探す",
+  "shop.note": "銘柄の「楽天市場で探す」「Amazonで探す」はアフィリエイトリンク（広告）です。購入されると運営者に紹介料が支払われます。価格や在庫は各サイトでご確認ください。",
+  "shop.amazon.note": "Amazonのアソシエイトとして、酒蔵紀行は適格販売により収入を得ています。"
 }

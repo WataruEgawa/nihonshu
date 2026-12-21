@@ -216,5 +216,11 @@
   "stamps.next": "Next stop ‧ {0}",
   "journal.hint": "Find brands and log notes",
   "journal.total": "{0} entries · Find brands",
-  "pref.catalog": "View brands (20+)"
+  "pref.catalog": "View brands (20+)",
+  "shop.pr": "Ad",
+  "shop.pr.help": "Affiliate link: the developer earns a commission on purchases",
+  "shop.rakuten": "Find on Rakuten",
+  "shop.amazon": "Find on Amazon",
+  "shop.note": "The “Find on Rakuten” and “Find on Amazon” links are affiliate links (advertising). The developer earns a commission on purchases. Check prices and stock on each site.",
+  "shop.amazon.note": "As an Amazon Associate, Sakagura Kiko earns from qualifying purchases."
 }

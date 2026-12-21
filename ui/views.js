@@ -112,7 +112,7 @@
       (pick.name !== pick.kana ? '<small>' + esc(pick.kana) + '</small>' : '') +
       '<p class="maker">' + esc(pick.brewery) + ' · ' + esc(pick.city || prefName(id)) + '</p><p>' + tx(reason, pick.city || prefName(id)) + '</p></div></div>' +
       '<a class="btn primary" href="#/record?name=' + encodeURIComponent(pick.name) + '&pref=' + id + '">' +
-      icon('book') + tx('weekly.action') + icon('next') + '</a></section>';
+      icon('book') + tx('weekly.action') + icon('next') + '</a>' + buyLinks(pick.name, pick.brewery) + '</section>';
   }
 
   function pref(id) {
@@ -257,6 +257,15 @@
     }
     return html;
   }
+  /* ---------- Affiliate buy links (game/shop.js). Adults only, always labelled PR. ---------- */
+  function buyLinks(name, brewery) {
+    const shop = root.KB_SHOP_LINKS;
+    if (!shop || !shop.enabled || S.get().ageOk !== true) return '';
+    const list = shop.links(name, brewery);
+    if (!list.length) return '';
+    return '<div class="kb-buy"><span class="kb-pr" title="' + tx('shop.pr.help') + '">' + tx('shop.pr') + '</span>' +
+      list.map(l => '<a class="kb-link" href="' + esc(l.url) + '" target="_blank" rel="sponsored noopener">' + tx('shop.' + l.id) + icon('link') + '</a>').join('') + '</div>';
+  }
   /* ---------- Shared sake database (Supabase table sake_brands, searched by app.js) ---------- */
   const dbState = { q: '', area: '', rows: [], count: 0, status: 'idle', key: '' };
   // How many of my records are this database brand: same prefecture and the same name.
@@ -272,7 +281,7 @@
       (cups ? '<span class="kb-done-badge">' + tx('db.recorded', cups) + '</span>' : '') +
       '<p>' + esc(b.brewery) + '<span>' + esc(where) + '</span></p>' + (b.description ? '<p class="small">' + esc(b.description) + '</p>' : '') + '</div>' +
       '<div class="kb-db-actions">' + (ageOk ? '<a class="btn secondary" href="#/record?name=' + encodeURIComponent(b.name) + '&pref=' + b.pref + '">' + tx(cups ? 'db.record.again' : 'book.brand.record') + '</a>' : '') +
-      (/^https?:\/\//i.test(b.url) ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + '</div></article>';
+      (/^https?:\/\//i.test(b.url) ? '<a class="kb-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + tx('book.brand.official') + icon('link') + '</a>' : '') + buyLinks(b.name, b.brewery) + '</div></article>';
   }
   // Brands of one prefecture on its page, filled in by app.js (searchPrefDb).
   const prefDb = { pref: '', rows: [], count: 0, status: 'idle' };
@@ -317,6 +326,7 @@
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
       '<li><a href="https://www.nta.go.jp/taxes/sake/hyoji/seishu/kokuji891122/03.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
       '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +
+      (root.KB_SHOP_LINKS && root.KB_SHOP_LINKS.enabled ? '<p class="note">' + tx('shop.note') + (root.KB_SHOP_LINKS.amazon ? ' ' + tx('shop.amazon.note') : '') + '</p>' : '') +
       '<p class="note">' + tx('settings.version', root.KB_VERSION || 'dev') + '</p></section>';
   }
 
