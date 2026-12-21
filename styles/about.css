@@ -1,0 +1,52 @@
+/* App introduction page (/about/). Builds on base.css and night.css. */
+.about-open {min-height:44px;padding:9px 18px;border-radius:99px}
+.about-hero {
+  position:relative;display:flex;align-items:center;min-height:clamp(440px,62vh,640px);
+  background:var(--wide) 62% bottom/cover no-repeat;border-bottom:1px solid var(--line)
+}
+.about-hero::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--paper) 22%,transparent 72%)}
+.about-hero-text {position:relative;width:min(var(--max),100% - 2 * var(--gutter));margin-inline:auto;padding-block:40px}
+.about-hero-text > * {max-width:30em}
+.about-kicker {font:600 .8rem Georgia,serif;letter-spacing:.14em;color:var(--red);margin:0}
+.about-hero h1 {font-size:clamp(2rem,6vw,3.4rem);letter-spacing:.08em;margin:.25em 0 .4em}
+.about-hero p:not(.about-kicker) {font-weight:600}
+.about-cta {display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:22px}
+.about-cta .btn {min-height:52px;padding:12px 28px;font-size:1.02rem;border-radius:99px}
+.about-cta small {font-weight:400}
+.about-body {max-width:960px}
+.about-body h2 {font-size:clamp(1.35rem,3.4vw,1.8rem);margin:.2em 0 .3em}
+.about-body section {margin-top:clamp(40px,8vw,84px)}
+.about-feature {display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:clamp(22px,5vw,60px);align-items:center}
+.about-feature:nth-of-type(even) {grid-template-columns:1fr minmax(0,260px)}
+.about-feature:nth-of-type(even) img {order:2}
+.about-feature img {width:100%;height:auto;border-radius:22px;border:1px solid var(--line);box-shadow:0 10px 30px #46331320}
+.about-feature small,.about-cast h2,.about-points h2 {color:var(--red)}
+.about-feature small {font:600 .75rem Georgia,serif;letter-spacing:.14em}
+.about-cast ul,.about-points ul {list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px}
+.about-cast ul {grid-template-columns:repeat(4,1fr)}
+.about-cast li {text-align:center;background:var(--light);border:1px solid var(--line);border-radius:14px;padding:12px 6px 14px;overflow:hidden}
+.about-cast img {width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:top}
+.about-cast b {display:block;font-family:var(--serif);font-size:1.15rem;margin-top:6px}
+.about-points ul {grid-template-columns:repeat(3,1fr)}
+.about-points li {background:var(--light);border:1px solid var(--line);border-radius:14px;padding:18px}
+.about-points b {display:block;font-family:var(--serif);font-size:1.1rem;margin-bottom:6px}
+.about-final {text-align:center;padding:clamp(24px,5vw,44px) 16px;background:var(--light);border:1px solid var(--line);border-radius:18px}
+.about-final img {width:120px;height:auto}
+.about-final .about-cta {justify-content:center}
+.about-foot {padding-top:0;text-align:center}
+@media(max-width:700px) {
+  .about-hero {align-items:flex-start;min-height:560px;background-position:70% bottom}
+  .about-hero::before {background:linear-gradient(180deg,var(--paper) 46%,transparent 80%)}
+  .about-feature,.about-feature:nth-of-type(even) {grid-template-columns:1fr}
+  .about-feature img,.about-feature:nth-of-type(even) img {order:0;max-width:240px;margin:auto}
+  .about-cast ul {grid-template-columns:repeat(2,1fr)}
+  .about-points ul {grid-template-columns:1fr}
+  .brand b {font-size:1.35rem}
+}
+.about-final img {display:block;margin:0 auto 8px}
+.about-final .kb-link {display:inline-flex}
+@media(max-width:700px) {
+  .about-hero {min-height:600px}
+  .about-hero-text {padding-block:28px}
+  .about-hero::before {background:linear-gradient(180deg,var(--paper) 58%,transparent 88%)}
+}
