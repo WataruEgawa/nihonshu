@@ -32,6 +32,9 @@ for (const d of ['assets/journey', 'assets/characters', 'assets/type', 'engine',
 for (const f of ['icon.png', 'og-image.jpg', 'tsumugi-stand.webp', 'naoto-stand.webp']) {
   await cp(path.join('assets', f), path.join(OUT, 'assets', f));
 }
+// App introduction page (/about/) with its screenshots. Not part of the offline app.
+await cp('about', path.join(OUT, 'about'), { recursive: true });
+await cp('assets/about', path.join(OUT, 'assets/about'), { recursive: true });
 await mkdir(path.join(OUT, 'locales'), { recursive: true });
 await cp('locales/catalog.js', path.join(OUT, 'locales/catalog.js'));
 
@@ -76,7 +79,7 @@ async function list(dir) {
 const files = [];
 for (const f of await list(OUT)) {
   const rel = path.relative(OUT, f).split(path.sep).join('/');
-  if (rel === 'sw.js' || rel.startsWith('sake/') || rel === 'sitemap.xml' || rel === 'robots.txt') continue;
+  if (rel === 'sw.js' || rel.startsWith('sake/') || rel.startsWith('about/') || rel.startsWith('assets/about/') || rel === 'styles/about.css' || rel === 'sitemap.xml' || rel === 'robots.txt') continue;
   if ((await stat(f)).size > 400000) continue;
   files.push('./' + rel);
 }

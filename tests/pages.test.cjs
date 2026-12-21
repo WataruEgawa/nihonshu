@@ -21,6 +21,6 @@ test('guide pages cover every prefecture with escaped, absolute links', async ()
   assert.doesNotMatch(y, /rakuten|amazon/i);
   assert.match(pages.find(p => p.path === '/sake/tokyo/').html, /<h1>東京都の日本酒<\/h1>/);
   assert.match(pages.find(p => p.path === '/sake/hokkaido/').html, /<h1>北海道の日本酒<\/h1>/);
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 49);
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 50);
   assert.match(robots, /Sitemap: https:\/\/example.com\/sitemap.xml/);
 });

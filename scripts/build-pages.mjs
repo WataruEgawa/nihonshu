@@ -39,7 +39,7 @@ function layout({ site, path, title, description, crumbs, body }) {
 ${body}
 </main>
 <footer class="wrap guide-foot"><p class="note">お酒は20歳になってから。飲酒運転は法律で禁止されています。妊娠中・授乳期の飲酒は控えましょう。</p>
-<p class="note">銘柄・酒蔵の情報は公式サイトなどをもとにした学習用の要約で、各社とは関係ありません。<a href="/privacy.html">プライバシーポリシー</a></p></footer>
+<p class="note">銘柄・酒蔵の情報は公式サイトなどをもとにした学習用の要約で、各社とは関係ありません。<a href="/about/">酒蔵紀行について</a>・<a href="/privacy.html">プライバシーポリシー</a></p></footer>
 </body>
 </html>
 `;
@@ -91,7 +91,7 @@ ${featured.length ? `<section class="guide-box"><h2>図鑑で学べる銘柄</h2
   }
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    ['/', ...pages.map(p => p.path)].map(p => `<url><loc>${esc(site + p)}</loc></url>`).join('\n') + '\n</urlset>\n';
+    ['/', '/about/', ...pages.map(p => p.path)].map(p => `<url><loc>${esc(site + p)}</loc></url>`).join('\n') + '\n</urlset>\n';
   const robots = `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`;
   return { pages, sitemap, robots };
 }
