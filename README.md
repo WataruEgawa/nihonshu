@@ -55,6 +55,17 @@ Vercel の nihonshu プロジェクトには Production・Preview・Development 
 
 テーブル定義は `supabase/migrations/` にあり、Supabase プロジェクトには適用済み。
 
+## 購入リンク（アフィリエイト）
+
+20歳以上の確認後、銘柄カード（今週のおすすめ・県ページ・銘柄検索）に「PR」表示つきで楽天市場・Amazonの検索リンクを出す（`game/shop.js`）。環境変数が未設定ならリンクは一切出ない。
+
+| 環境変数 | 値 |
+| --- | --- |
+| `RAKUTEN_AFFILIATE_ID` | 楽天アフィリエイトID（`xxxxxxxx.xxxxxxxx.xxxxxxxx.xxxxxxxx`） |
+| `AMAZON_ASSOCIATE_TAG` | AmazonアソシエイトのトラッキングID（`xxxx-22`） |
+
+形式が違う値は無視する。設定すると設定画面に広告表記（Amazonの場合はアソシエイト表記も）が出る。Vercel の Hobby プランは非商用限定なので、本番で設定する前に Pro へ上げるか、商用可のホストへ移すこと。
+
 ## 開発
 
 ```
