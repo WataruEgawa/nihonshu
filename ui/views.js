@@ -322,7 +322,7 @@
       (s.ageOk !== null ? '<div class="row kb-gap"><button class="btn secondary" data-action="age-reset">' + tx('age.change') + '</button></div>' : '') + '</section>' +
       '<section class="panel"><h3>' + tx('settings.cloud') + '</h3><p class="small" data-cloud-status aria-live="polite">' + tx(root.KB_CLOUD.onlineCatalog ? 'settings.cloud.checking' : 'settings.cloud.off') + '</p></section>' +
       '<section class="panel"><h3>' + tx('settings.about') + '</h3><p>' + tx('settings.about.body') + '</p><p class="note">' + tx('drink.note') + '</p>' +
-      '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a> <a class="btn secondary" href="support.html">' + tx('settings.support') + '</a></p>' +
+      '<p><a class="btn secondary" href="privacy.html">' + tx('settings.privacy') + '</a> <a class="btn secondary" href="support.html">' + tx('settings.support') + '</a>' + (root.KB_PLATFORM && root.KB_PLATFORM.native ? '' : ' <a class="btn secondary" href="sake/">' + tx('settings.guide') + '</a>') + '</p>' +
       '<h3>' + tx('settings.sources') + '</h3><ul class="kb-sources"><li><a href="https://japansake.or.jp/" target="_blank" rel="noopener">' + tx('settings.source.jss') + '</a></li>' +
       '<li><a href="https://www.nta.go.jp/taxes/sake/hyoji/seishu/kokuji891122/03.htm" target="_blank" rel="noopener">' + tx('settings.source.nta') + '</a></li>' +
       '<li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">' + tx('settings.source.map') + '</a></li></ul>' +

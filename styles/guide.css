@@ -1,0 +1,21 @@
+/* Static guide pages (/sake/, scripts/build-pages.mjs). Builds on base.css. */
+.guide .wrap {max-width:820px}
+.crumbs {font-size:.82rem;color:var(--muted);margin-bottom:14px}
+.crumbs a {color:var(--red)}
+.guide-lead,.guide-tag {color:var(--muted)}
+.guide-tag {font-size:.9rem;margin-top:4px}
+.guide-box,.guide-region {background:var(--light);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,3vw,24px);margin-top:16px}
+.guide-box h2,.guide-region h2 {font-size:1.2rem;color:var(--red)}
+.guide-region h2 small {font-family:inherit;font-size:.8rem;color:var(--muted);margin-left:10px;letter-spacing:0}
+.guide-prefs {list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.guide-prefs a {display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-weight:600}
+.guide-prefs small {color:var(--muted);font-weight:400;font-size:.75rem}
+.guide-feature+.guide-feature {border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.guide-feature h3 {margin-top:8px}
+.guide-brands {list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 18px}
+.guide-brands li {padding:8px 0;border-bottom:1px solid var(--line)}
+.guide-brands small {color:var(--muted);margin-left:8px;font-size:.75rem}
+.guide-brands span {display:block;font-size:.82rem;color:var(--muted)}
+.guide-cta {margin:22px 0;display:flex;justify-content:center}
+.guide-cta .btn {min-height:48px;padding:12px 22px}
+.guide-foot {padding-top:0}
