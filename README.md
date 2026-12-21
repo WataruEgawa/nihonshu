@@ -55,6 +55,10 @@ Vercel の nihonshu プロジェクトには Production・Preview・Development 
 
 テーブル定義は `supabase/migrations/` にあり、Supabase プロジェクトには適用済み。
 
+## 検索向けガイドページ
+
+アプリ本体は `#/...` で画面を切り替えるため検索に載らない。`build.mjs` が `scripts/build-pages.mjs` で `/sake/`（47都道府県の一覧）と `/sake/<県ID>/`（地域の特徴・図鑑の銘柄・`supabase/seed/sake_brands.tsv` の酒蔵と銘柄）の静的ページ、`sitemap.xml`、`robots.txt` を生成する。日本語のみ。購入リンクは載せず、アプリへの導線と飲酒の注意書きを置く。公開URLは `SITE_URL`（未設定なら `https://nihonshu-xi.vercel.app`）。オフラインキャッシュには含めない。
+
 ## 購入リンク（アフィリエイト）
 
 20歳以上の確認後、銘柄カード（今週のおすすめ・県ページ・銘柄検索）に「PR」表示つきで楽天市場・Amazonの検索リンクを出す（`game/shop.js`）。環境変数が未設定ならリンクは一切出ない。
