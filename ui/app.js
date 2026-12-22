@@ -62,6 +62,7 @@
   }
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) schedulePick(); });
   let lastKey = '';
+  let playCounted = false;
   function render({ keepScroll = false } = {}) {
     const route = parse();
     if (route.name !== 'lesson') V.lessonState.i = -1;
@@ -71,6 +72,13 @@
     const y = root.scrollY;
     chrome(route);
     app.innerHTML = hooks.invoke('view', baseView, route);
+    // Count only the first play in this page, without cookies, paths or save data.
+    if (!playCounted && ['map', 'learn', 'stamps', 'book'].includes(tabOf(route)) && root.location?.origin === 'https://nihonshu-xi.vercel.app') {
+      playCounted = true;
+      root.fetch?.('https://kagilegames.vercel.app/api/plays', {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'origin', keepalive: true
+      }).catch(() => {});
+    }
     if (key !== lastKey && !keepScroll) { root.scrollTo(0, 0); if (route.name !== 'home') { const h = app.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
     else root.scrollTo(0, y);
     lastKey = key;
